@@ -166,6 +166,19 @@ class InventoryAPITests(unittest.TestCase):
                 with TestClient(create_app()):
                     pass
 
+    def test_placeholder_remote_host_is_rejected_before_connecting(self):
+        settings = {
+            "THESAGRA_HOST": "<database-service-private-hostname>",
+            "THESAGRA_PORT": "5439",
+            "THESAGRA_DATABASE": "stockroom",
+            "THESAGRA_APP_USERNAME": "stockroom_app",
+            "THESAGRA_APP_PASSWORD": "app-secret",
+        }
+        with patch.dict(os.environ, settings, clear=True):
+            with self.assertRaisesRegex(ValueError, "actual private hostname"):
+                with TestClient(create_app()):
+                    pass
+
     def test_remote_database_config_persists_api_data(self):
         data_directory = os.path.join(self.directory.name, "hosted")
         server = THESAGRAServer(

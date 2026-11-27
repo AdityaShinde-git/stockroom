@@ -10,6 +10,7 @@ requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.110",
     "pydantic>=2.9",
+    "thesagra @ git+https://github.com/AdityaShinde-git/THESAGRA-.git@5db661d2142b7534682a13be03074171dff8493a",
     "uvicorn>=0.27",
 ]
 

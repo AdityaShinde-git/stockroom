@@ -118,6 +118,11 @@ def _create_store(database_path=None):
             tls_ca=os.environ.get("THESAGRA_TLS_CA") or None,
         )
     if connection_host:
+        if "<" in connection_host or ">" in connection_host:
+            raise ValueError(
+                "THESAGRA_HOST must be the actual private hostname, "
+                "not placeholder text"
+            )
         try:
             connection_port = int(os.environ.get("THESAGRA_PORT", "5439"))
         except ValueError as exc:
