@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172720">
+  <title>Stockroom | Inventory workspace</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="/" aria-label="Stockroom home">
+        <span class="brand-mark">s</span><span class="brand-name">stockroom<span class="brand-period">.</span></span>
+      </a>
+      <div class="workspace-switcher">
+        <span class="workspace-icon">W</span>
+        <span class="workspace-copy"><strong>My workspace</strong><small>Local inventory</small></span>
+        <span class="switcher-caret">⌄</span>
+      </div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <p class="nav-label">WORKSPACE</p>
+        <button class="nav-link active" data-view="dashboard"><span class="nav-icon">◫</span>Overview</button>
+        <button class="nav-link" data-view="products"><span class="nav-icon">▦</span>Products<span class="nav-count" id="nav-product-count">0</span></button>
+        <button class="nav-link" data-view="orders"><span class="nav-icon">▤</span>Orders<span class="nav-count" id="nav-order-count">0</span></button>
+        <button class="nav-link" data-view="purchasing"><span class="nav-icon">⇄</span>Purchasing<span class="nav-count" id="nav-purchase-count">0</span></button>
+        <button class="nav-link" data-view="movements"><span class="nav-icon">↕</span>Stock history</button>
+        <p class="nav-label nav-label-spaced">MANAGE</p>
+        <button class="nav-link" data-view="products" data-filter="low"><span class="nav-icon alert-nav-icon">!</span>Low stock<span class="nav-count attention-count" id="nav-low-count">0</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="db-status"><span class="status-dot"></span><span><strong>THESAGRA connected</strong><small>Inventory database</small></span></div>
+        <div class="profile-row"><span class="profile-avatar">S</span><span><strong>Store admin</strong><small>Workspace owner</small></span><span class="profile-more">···</span></div>
+      </div>
+    </aside>
+
+    <div class="main-shell">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobile-menu" aria-label="Open navigation">☰</button>
+        <div class="breadcrumbs"><span>Stockroom</span><span class="crumb-separator">/</span><strong id="current-section">Overview</strong></div>
+        <div class="topbar-actions">
+          <label class="global-search"><span aria-hidden="true">⌕</span><input id="global-search" type="search" placeholder="Search products or orders" autocomplete="off"><kbd>⌘ K</kbd></label>
+          <span class="topbar-divider"></span>
+          <span class="today-label" id="today-label"></span>
+          <span class="top-avatar">S</span>
+        </div>
+      </header>
+
+      <main class="content">
+        <section class="view active" id="view-dashboard">
+          <div class="page-heading">
+            <div><p class="eyebrow">YOUR STORE AT A GLANCE</p><h1>Overview</h1><p class="page-description">Here’s what’s happening with your inventory today.</p></div>
+            <div class="heading-actions"><button class="button button-secondary" data-open-adjust>↕ <span>Adjust stock</span></button><button class="button button-primary" data-open-product>＋ <span>Add product</span></button></div>
+          </div>
+          <div class="stats-grid">
+            <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-lilac">▦</span><span class="stat-trend">CATALOG</span></div><strong id="product-count">0</strong><span class="stat-caption">Active products</span></article>
+            <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-blue">▤</span><span class="stat-trend">ON HAND</span></div><strong id="units-in-stock">0</strong><span class="stat-caption">Units across products</span></article>
+            <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-amber">!</span><span class="stat-trend trend-warning">NEEDS ATTENTION</span></div><strong id="low-stock-count">0</strong><span class="stat-caption">At or below reorder level</span></article>
+            <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-green">$</span><span class="stat-trend">ALL TIME</span></div><strong id="sales-total">$0.00</strong><span class="stat-caption"><span id="order-count">0</span> orders placed</span></article>
+          </div>
+
+          <div class="dashboard-grid">
+            <section class="panel alert-panel">
+              <div class="panel-heading"><div><div class="panel-title-row"><span class="heading-icon icon-amber">!</span><h2>Stock to replenish</h2></div><p class="panel-description">Products at or below their reorder level</p></div><button class="text-button" data-view="products" data-filter="low">View low stock <span>→</span></button></div>
+              <div class="table-wrap">
+                <table><thead><tr><th>PRODUCT</th><th>SKU</th><th>ON HAND</th><th>REORDER AT</th><th>STATUS</th></tr></thead><tbody id="low-stock-body"></tbody></table>
+              </div>
+            </section>
+            <section class="panel activity-panel">
+              <div class="panel-heading"><div><div class="panel-title-row"><span class="heading-icon icon-blue">↗</span><h2>Recent orders</h2></div><p class="panel-description">Latest customer activity</p></div><button class="text-button" data-view="orders">All orders <span>→</span></button></div>
+              <div class="order-list" id="recent-orders"></div>
+            </section>
+          </div>
+
+          <section class="panel product-preview">
+            <div class="panel-heading"><div><div class="panel-title-row"><span class="heading-icon icon-lilac">▦</span><h2>Product catalog</h2></div><p class="panel-description">A quick look at your inventory</p></div><button class="text-button" data-view="products">Browse products <span>→</span></button></div>
+            <div class="table-wrap"><table><thead><tr><th>PRODUCT</th><th>SKU</th><th>UNIT PRICE</th><th>AVAILABLE</th><th>STATUS</th><th></th></tr></thead><tbody id="dashboard-products"></tbody></table></div>
+          </section>
+        </section>
+
+        <section class="view" id="view-products">
+          <div class="page-heading">
+            <div><p class="eyebrow">INVENTORY</p><h1>Products</h1><p class="page-description">Manage product details, on-hand quantities, and reorder points.</p></div>
+            <div class="heading-actions"><button class="button button-secondary" data-open-adjust>↕ <span>Adjust stock</span></button><button class="button button-primary" data-open-product>＋ <span>Add product</span></button></div>
+          </div>
+          <section class="panel data-panel">
+            <div class="table-toolbar">
+              <div class="filter-tabs" role="group" aria-label="Filter products">
+                <button class="filter-tab active" data-product-filter="all">All products <span id="all-products-count">0</span></button>
+                <button class="filter-tab" data-product-filter="low">Low stock <span id="low-products-count">0</span></button>
+                <button class="filter-tab" data-product-filter="out">Out of stock <span id="out-products-count">0</span></button>
+              </div>
+              <label class="table-search"><span>⌕</span><input id="product-search" type="search" placeholder="Search name or SKU"></label>
+            </div>
+            <div class="table-wrap">
+              <table class="inventory-table"><thead><tr><th>PRODUCT</th><th>SKU</th><th>UNIT PRICE</th><th>AVAILABLE</th><th>REORDER POINT</th><th>STATUS</th><th></th></tr></thead><tbody id="products-body"></tbody></table>
+            </div>
+            <div class="table-footer"><span id="product-results">Showing 0 products</span><button class="text-button" id="export-products">Export CSV <span>↓</span></button></div>
+          </section>
+        </section>
+
+        <section class="view" id="view-orders">
+          <div class="page-heading">
+            <div><p class="eyebrow">SALES</p><h1>Orders</h1><p class="page-description">Every sale updates available stock and records its movement.</p></div>
+          </div>
+          <section class="panel order-create-panel">
+            <div class="panel-heading"><div><div class="panel-title-row"><span class="heading-icon icon-green">＋</span><h2>Create an order</h2></div><p class="panel-description">Add a customer sale to your order book.</p></div></div>
+            <form id="order-form" class="order-form">
+              <label>Customer name<input name="customer_name" required maxlength="120" placeholder="Customer name"></label>
+              <label>Product<select id="order-product" name="product_id" required></select></label>
+              <label>Quantity<input name="quantity" required type="number" min="1" step="1" value="1"></label>
+              <button class="button button-primary" type="submit">Place order <span>→</span></button>
+            </form>
+            <p class="form-message" id="order-message" role="status"></p>
+          </section>
+          <section class="panel data-panel">
+            <div class="panel-heading order-list-heading"><div><h2>All orders</h2><p class="panel-description">Sales recorded in this workspace</p></div><label class="table-search"><span>⌕</span><input id="order-search" type="search" placeholder="Search orders or customers"></label></div>
+            <div class="table-wrap"><table><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>ITEMS</th><th>DATE</th><th>TOTAL</th><th>STATUS</th></tr></thead><tbody id="orders-body"></tbody></table></div>
+            <div class="table-footer"><span id="order-results">Showing 0 orders</span></div>
+          </section>
+        </section>
+
+        <section class="view" id="view-purchasing">
+          <div class="page-heading">
+            <div><p class="eyebrow">SUPPLY CHAIN</p><h1>Purchasing</h1><p class="page-description">Manage suppliers, order replenishment, and receive stock into inventory.</p></div>
+          </div>
+          <div class="dashboard-grid">
+            <section class="panel order-create-panel">
+              <div class="panel-heading"><div><div class="panel-title-row"><span class="heading-icon icon-blue">＋</span><h2>Add a supplier</h2></div><p class="panel-description">Keep supplier contact details with your purchasing records.</p></div></div>
+              <form id="supplier-form" class="order-form">
+                <label>Supplier name<input name="name" required maxlength="160" placeholder="Supplier name"></label>
+                <label>Contact email<input name="email" type="email" maxlength="254" placeholder="orders@example.com"></label>
+                <label>Phone<input name="phone" maxlength="40" placeholder="Phone number"></label>
+                <button class="button button-primary" type="submit">Add supplier <span>→</span></button>
+              </form>
+              <p class="form-message" id="supplier-message" role="status"></p>
+            </section>
+            <section class="panel order-create-panel">
+              <div class="panel-heading"><div><div class="panel-title-row"><span class="heading-icon icon-lilac">▦</span><h2>Create a purchase order</h2></div><p class="panel-description">Place a supplier order; stock changes only when received.</p></div></div>
+              <form id="purchase-order-form" class="order-form">
+                <label>Supplier<select name="supplier_id" id="purchase-supplier" required></select></label>
+                <label>Product<select name="product_id" id="purchase-product" required></select></label>
+                <label>Quantity<input name="quantity" required type="number" min="1" step="1" value="1"></label>
+                <label>Unit cost<input name="unit_cost" required type="number" min="0" step="0.01" value="0"></label>
+                <button class="button button-primary" type="submit">Create purchase order <span>→</span></button>
+              </form>
+              <p class="form-message" id="purchase-message" role="status"></p>
+            </section>
+          </div>
+          <section class="panel data-panel">
+            <div class="panel-heading"><div><h2>Purchase orders</h2><p class="panel-description">Receive all or part of an open order; every receipt is recorded in stock history.</p></div></div>
+            <div class="table-wrap"><table><thead><tr><th>ORDER</th><th>SUPPLIER</th><th>ITEMS</th><th>EXPECTED</th><th>STATUS</th><th></th></tr></thead><tbody id="purchase-orders-body"></tbody></table></div>
+            <div class="table-footer"><span id="purchase-results">Showing 0 purchase orders</span></div>
+          </section>
+          <section class="panel data-panel">
+            <div class="panel-heading"><div><h2>Suppliers</h2><p class="panel-description">Supplier directory</p></div></div>
+            <div class="table-wrap"><table><thead><tr><th>SUPPLIER</th><th>EMAIL</th><th>PHONE</th><th>STATUS</th></tr></thead><tbody id="suppliers-body"></tbody></table></div>
+          </section>
+        </section>
+
+        <section class="view" id="view-movements">
+          <div class="page-heading">
+            <div><p class="eyebrow">AUDIT TRAIL</p><h1>Stock history</h1><p class="page-description">A running record of opening stock, sales, and manual adjustments.</p></div>
+            <button class="button button-primary" data-open-adjust>↕ <span>Adjust stock</span></button>
+          </div>
+          <section class="panel data-panel">
+            <div class="panel-heading"><div><h2>Inventory movements</h2><p class="panel-description">Changes to on-hand quantities, newest first</p></div></div>
+            <div class="table-wrap"><table><thead><tr><th>PRODUCT</th><th>CHANGE</th><th>REASON</th><th>DATE</th></tr></thead><tbody id="movements-body"></tbody></table></div>
+            <div class="table-footer"><span id="movement-results">Showing 0 movements</span></div>
+          </section>
+        </section>
+        <footer class="app-footer"><span class="footer-dot"></span> Stockroom <span class="footer-divider">·</span> Powered by THESAGRA</footer>
+      </main>
+    </div>
+  </div>
+
+  <dialog class="app-dialog" id="product-dialog">
+    <form id="product-form" class="dialog-form">
+      <div class="dialog-heading"><div><p class="eyebrow">PRODUCT CATALOG</p><h2 id="product-dialog-title">Add product</h2></div><button class="dialog-close" type="button" data-close-dialog aria-label="Close">×</button></div>
+      <input type="hidden" name="id">
+      <div class="form-fields">
+        <label>Product name<input name="name" required maxlength="120" placeholder="Ceramic pour-over"></label>
+        <label>SKU<input name="sku" required maxlength="40" placeholder="BREW-001"></label>
+        <label>Barcode<input name="barcode" maxlength="80" placeholder="Optional barcode"></label>
+        <label>Unit price<input name="unit_price" required type="number" min="0.01" step="0.01" placeholder="24.00"></label>
+        <label>Unit cost<input name="unit_cost" required type="number" min="0" step="0.01" value="0"></label>
+        <label id="initial-stock-field">Opening stock<input name="stock_quantity" required type="number" min="0" step="1" placeholder="30"></label>
+        <label>Reorder point<input name="reorder_level" required type="number" min="0" step="1" value="5"></label>
+        <label class="field-wide">Description<textarea name="description" maxlength="1000" rows="2" placeholder="Optional product details"></textarea></label>
+      </div>
+      <p class="dialog-hint" id="product-dialog-hint">Stock movements are tracked automatically when opening stock is entered.</p>
+      <p class="form-message" id="product-message" role="status"></p>
+      <div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog>Cancel</button><button class="button button-primary" type="submit" id="save-product">Save product</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="app-dialog compact-dialog" id="adjust-dialog">
+    <form id="adjust-form" class="dialog-form">
+      <div class="dialog-heading"><div><p class="eyebrow">INVENTORY CONTROL</p><h2>Adjust stock</h2></div><button class="dialog-close" type="button" data-close-dialog aria-label="Close">×</button></div>
+      <div class="form-fields">
+        <label class="field-wide">Product<select name="product_id" id="adjust-product" required></select></label>
+        <label>Adjustment<select name="direction"><option value="increase">Add stock</option><option value="decrease">Remove stock</option></select></label>
+        <label>Quantity<input name="quantity" required type="number" min="1" step="1" value="1"></label>
+        <label class="field-wide">Reason<input name="reason" required minlength="3" maxlength="160" placeholder="Cycle count, damaged, received..."></label>
+      </div>
+      <p class="form-message" id="adjust-message" role="status"></p>
+      <div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog>Cancel</button><button class="button button-primary" type="submit">Save adjustment</button></div>
+    </form>
+  </dialog>
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
