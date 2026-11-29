@@ -41,6 +41,26 @@ class InventoryStoreTests(unittest.TestCase):
         movement = self.store.list_stock_movements()[0]
         self.assertEqual(movement["quantity_change"], -3)
         self.assertEqual(movement["reason"], "Order #1")
+        sales_order = self.store._execute(
+            "SELECT status, total_scaled FROM sales_orders "
+            "WHERE customer_name=?;",
+            ["Ada Lovelace"],
+        ).rows[0]
+        self.assertEqual(sales_order, ("fulfilled", 375000))
+        scaled_balance = self.store._execute(
+            "SELECT on_hand_scaled, product_variant_id, organization_id "
+            "FROM inventory_balances WHERE product_id=?;",
+            [product["id"]],
+        ).rows[0]
+        self.assertEqual(scaled_balance, (50000, product["id"], 1))
+        stock_bucket = self.store._execute(
+            "SELECT quantity_on_hand_scaled, quantity_reserved_scaled "
+            "FROM inventory_stock_buckets WHERE product_variant_id=?;",
+            [product["id"]],
+        ).rows[0]
+        self.assertEqual(stock_bucket, (50000, 0))
+        self.assertEqual(self.store.reconcile_inventory(), [])
+
 
     def test_insufficient_stock_rolls_back_order(self):
         product = self.store.create_product("TEA-01", "Green tea", 7, 2)
@@ -63,6 +83,13 @@ class InventoryStoreTests(unittest.TestCase):
         self.store.create_product("PEN-01", "Fountain pen", 32, 4)
         reopened = InventoryStore(self.database_path)
         self.assertEqual(reopened.list_products()[0]["sku"], "PEN-01")
+        self.assertEqual(
+            reopened._execute(
+                "SELECT COUNT(*) FROM product_variants WHERE product_id=?;",
+                [1],
+            ).rows[0][0],
+            1,
+        )
 
     def test_stock_adjustment_is_audited_and_cannot_go_negative(self):
         product = self.store.create_product("PEN-02", "Ballpoint pen", 3, 5, 2)
@@ -95,12 +122,30 @@ class InventoryStoreTests(unittest.TestCase):
 
         self.assertEqual(partial["status"], "partially_received")
         self.assertEqual(self.store.list_products()[0]["stock_quantity"], 4)
+        purchase_balance = self.store._execute(
+            "SELECT on_hand_scaled, on_order_scaled "
+            "FROM inventory_balances WHERE product_id=?;",
+            [product["id"]],
+        ).rows[0]
+        self.assertEqual(purchase_balance, (40000, 30000))
+        bucket_balance = self.store._execute(
+            "SELECT quantity_on_hand_scaled, quantity_on_order_scaled "
+            "FROM inventory_stock_buckets WHERE product_variant_id=?;",
+            [product["id"]],
+        ).rows[0]
+        self.assertEqual(bucket_balance, (40000, 30000))
         completed = self.store.receive_purchase_order(
             order["id"],
             [{"item_id": item_id, "quantity": 3}],
         )
         self.assertEqual(completed["status"], "received")
         self.assertEqual(self.store.list_products()[0]["stock_quantity"], 7)
+        bucket_balance = self.store._execute(
+            "SELECT quantity_on_hand_scaled, quantity_on_order_scaled "
+            "FROM inventory_stock_buckets WHERE product_variant_id=?;",
+            [product["id"]],
+        ).rows[0]
+        self.assertEqual(bucket_balance, (70000, 0))
         self.assertEqual(
             sum(
                 row["quantity_change"]
@@ -109,6 +154,23 @@ class InventoryStoreTests(unittest.TestCase):
             ),
             5,
         )
+        self.assertEqual(
+            self.store._execute(
+                "SELECT COUNT(*) FROM purchase_receipts "
+                "WHERE purchase_order_id=?;",
+                [order["id"]],
+            ).rows[0][0],
+            2,
+        )
+        self.assertEqual(
+            self.store._execute(
+                "SELECT SUM(quantity_remaining_scaled), MAX(unit_cost_scaled) "
+                "FROM inventory_cost_layers WHERE product_variant_id=?;",
+                [product["id"]],
+            ).rows[0],
+            (50000, 32500),
+        )
+        self.assertEqual(self.store.reconcile_inventory(), [])
 
     def test_receipt_cannot_exceed_ordered_quantity(self):
         product = self.store.create_product("OIL-1", "Olive oil", 12, 0)
@@ -150,6 +212,26 @@ class InventoryStoreTests(unittest.TestCase):
         )
         engine.execute(
             parse(
+                "CREATE TABLE orders ("
+                "id INTEGER PRIMARY KEY AUTO_INCREMENT, "
+                "customer_name TEXT NOT NULL, "
+                "total REAL NOT NULL, "
+                "status TEXT NOT NULL, "
+                "created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);"
+            )
+        )
+        engine.execute(
+            parse(
+                "CREATE TABLE order_items ("
+                "id INTEGER PRIMARY KEY AUTO_INCREMENT, "
+                "order_id INTEGER NOT NULL, "
+                "product_id INTEGER NOT NULL, "
+                "quantity INTEGER NOT NULL, "
+                "unit_price REAL NOT NULL);"
+            )
+        )
+        engine.execute(
+            parse(
                 "INSERT INTO products "
                 "(sku, name, unit_price, stock_quantity, reorder_level) "
                 "VALUES ('LEGACY-1', 'Legacy product', 8, 2, 5);"
@@ -160,6 +242,19 @@ class InventoryStoreTests(unittest.TestCase):
                 "INSERT INTO stock_movements "
                 "(product_id, quantity_change, reason) "
                 "VALUES (1, -1, 'Legacy adjustment');"
+            )
+        )
+        engine.execute(
+            parse(
+                "INSERT INTO orders (customer_name, total, status) "
+                "VALUES ('Legacy customer', 8, 'placed');"
+            )
+        )
+        engine.execute(
+            parse(
+                "INSERT INTO order_items "
+                "(order_id, product_id, quantity, unit_price) "
+                "VALUES (1, 1, 1, 8);"
             )
         )
 
@@ -174,6 +269,21 @@ class InventoryStoreTests(unittest.TestCase):
             [1],
         ).rows
         self.assertEqual(sum(row[0] for row in movements), 2)
+        self.assertEqual(migrated.reconcile_inventory(), [])
+        migrated_sale = migrated._execute(
+            "SELECT customer_name, status, total_scaled FROM sales_orders "
+            "WHERE order_number=?;",
+            ["SO-000001"],
+        ).rows[0]
+        self.assertEqual(
+            migrated_sale,
+            ("Legacy customer", "fulfilled", 80000),
+        )
+        migrated_sale_item = migrated._execute(
+            "SELECT ordered_quantity_scaled, fulfilled_quantity_scaled "
+            "FROM sales_order_items;",
+        ).rows[0]
+        self.assertEqual(migrated_sale_item, (10000, 10000))
 
         reopened = InventoryStore(legacy_path)
         movements = reopened._execute(

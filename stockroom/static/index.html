@@ -8,15 +8,63 @@
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-  <div class="app-shell">
+  <section class="auth-screen" id="auth-screen" hidden>
+    <div class="auth-card">
+      <a class="brand auth-brand" href="/" aria-label="Stockroom home">
+        <span class="brand-mark">s</span><span class="brand-name">stockroom<span class="brand-period">.</span></span>
+      </a>
+      <div id="auth-login-panel">
+        <p class="eyebrow">WELCOME BACK</p>
+        <h1>Sign in to Stockroom</h1>
+        <p class="page-description">Manage inventory and operations for your workspace.</p>
+        <form id="login-form" class="auth-form">
+          <label>Email address<input name="email" type="email" required maxlength="254" autocomplete="username" placeholder="you@company.com"></label>
+          <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+          <p class="form-message" id="login-message" role="status"></p>
+          <button class="button button-primary" type="submit">Sign in <span>→</span></button>
+        </form>
+      </div>
+      <div id="auth-bootstrap-panel" hidden>
+        <p class="eyebrow">FIRST-TIME SETUP</p>
+        <h1>Create your workspace</h1>
+        <p class="page-description">Set up the owner account. Ask your administrator for the one-time setup key.</p>
+        <form id="bootstrap-form" class="auth-form">
+          <label>One-time setup key<input name="setup_token" type="password" required minlength="20" autocomplete="off"></label>
+          <label>Business name<input name="organization_name" required maxlength="160" placeholder="Your business"></label>
+          <label>Your name<input name="name" required maxlength="120" autocomplete="name"></label>
+          <label>Work email<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
+          <label>Create password<input name="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label>
+          <p class="field-note">Use at least 12 characters. The setup key is configured by the person running Stockroom.</p>
+          <p class="form-message" id="bootstrap-message" role="status"></p>
+          <button class="button button-primary" type="submit">Create owner account <span>→</span></button>
+        </form>
+      </div>
+      <div id="auth-invite-panel" hidden>
+        <p class="eyebrow">TEAM INVITATION</p>
+        <h1>Join a workspace</h1>
+        <p class="page-description">Accept the invitation with the invited email address.</p>
+        <form id="invite-accept-form" class="auth-form">
+          <label>Invitation token<input name="token" required autocomplete="off"></label>
+          <label>Your name<input name="name" maxlength="120" autocomplete="name"></label>
+          <label>Password<input name="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label>
+          <p class="field-note">If you already have a Stockroom account, enter its existing password.</p>
+          <p class="form-message" id="invite-accept-message" role="status"></p>
+          <button class="button button-primary" type="submit">Accept invitation <span>→</span></button>
+        </form>
+      </div>
+      <p class="auth-footer" id="auth-status-message" role="status"></p>
+    </div>
+  </section>
+
+  <div class="app-shell" id="app-shell" hidden>
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="/" aria-label="Stockroom home">
         <span class="brand-mark">s</span><span class="brand-name">stockroom<span class="brand-period">.</span></span>
       </a>
       <div class="workspace-switcher">
         <span class="workspace-icon">W</span>
-        <span class="workspace-copy"><strong>My workspace</strong><small>Local inventory</small></span>
-        <span class="switcher-caret">⌄</span>
+        <span class="workspace-copy"><strong id="workspace-name">My workspace</strong><small id="workspace-role">Workspace</small></span>
+        <select id="organization-switcher" aria-label="Switch workspace"></select>
       </div>
       <nav class="side-nav" aria-label="Main navigation">
         <p class="nav-label">WORKSPACE</p>
@@ -27,22 +75,26 @@
         <button class="nav-link" data-view="movements"><span class="nav-icon">↕</span>Stock history</button>
         <p class="nav-label nav-label-spaced">MANAGE</p>
         <button class="nav-link" data-view="products" data-filter="low"><span class="nav-icon alert-nav-icon">!</span>Low stock<span class="nav-count attention-count" id="nav-low-count">0</span></button>
+        <button class="nav-link" data-view="categories"><span class="nav-icon">▧</span>Categories<span class="nav-count" id="nav-category-count">0</span></button>
+        <button class="nav-link" data-view="team"><span class="nav-icon">♙</span>Team & access</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="db-status"><span class="status-dot"></span><span><strong>THESAGRA connected</strong><small>Inventory database</small></span></div>
-        <div class="profile-row"><span class="profile-avatar">S</span><span><strong>Store admin</strong><small>Workspace owner</small></span><span class="profile-more">···</span></div>
+        <div class="profile-row"><span class="profile-avatar" id="profile-avatar">S</span><span><strong id="profile-name">Workspace member</strong><small id="profile-role">Member</small></span><button class="profile-logout" id="logout-button" type="button" title="Sign out" aria-label="Sign out">↪</button></div>
       </div>
     </aside>
+    <button class="sidebar-backdrop" id="sidebar-backdrop" type="button" aria-label="Close navigation"></button>
 
     <div class="main-shell">
       <header class="topbar">
-        <button class="mobile-menu" id="mobile-menu" aria-label="Open navigation">☰</button>
+        <button class="mobile-menu" id="mobile-menu" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
         <div class="breadcrumbs"><span>Stockroom</span><span class="crumb-separator">/</span><strong id="current-section">Overview</strong></div>
         <div class="topbar-actions">
-          <label class="global-search"><span aria-hidden="true">⌕</span><input id="global-search" type="search" placeholder="Search products or orders" autocomplete="off"><kbd>⌘ K</kbd></label>
+          <label class="global-search"><span aria-hidden="true">⌕</span><input id="global-search" type="search" placeholder="Search products or orders" autocomplete="off"><kbd id="search-shortcut">Ctrl K</kbd></label>
           <span class="topbar-divider"></span>
           <span class="today-label" id="today-label"></span>
           <span class="top-avatar">S</span>
+          <button class="topbar-logout" id="topbar-logout" type="button" title="Sign out" aria-label="Sign out">↪</button>
         </div>
       </header>
 
@@ -54,9 +106,9 @@
           </div>
           <div class="stats-grid">
             <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-lilac">▦</span><span class="stat-trend">CATALOG</span></div><strong id="product-count">0</strong><span class="stat-caption">Active products</span></article>
-            <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-blue">▤</span><span class="stat-trend">ON HAND</span></div><strong id="units-in-stock">0</strong><span class="stat-caption">Units across products</span></article>
-            <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-amber">!</span><span class="stat-trend trend-warning">NEEDS ATTENTION</span></div><strong id="low-stock-count">0</strong><span class="stat-caption">At or below reorder level</span></article>
-            <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-green">$</span><span class="stat-trend">ALL TIME</span></div><strong id="sales-total">$0.00</strong><span class="stat-caption"><span id="order-count">0</span> orders placed</span></article>
+            <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-blue">▤</span><span class="stat-trend">ON HAND</span></div><strong id="units-in-stock">0</strong><span class="stat-caption">Across all products</span></article>
+            <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-amber">!</span><span class="stat-trend trend-warning">NEEDS ATTENTION</span></div><strong id="low-stock-count">0</strong><span class="stat-caption">Products at reorder point</span></article>
+            <article class="stat-card"><div class="stat-top"><span class="stat-icon icon-green">$</span><span class="stat-trend">ALL TIME</span></div><strong id="sales-total">$0.00</strong><span class="stat-caption"><span id="order-count">0</span> <span id="order-label">orders</span> placed</span></article>
           </div>
 
           <div class="dashboard-grid">
@@ -91,11 +143,35 @@
                 <button class="filter-tab" data-product-filter="out">Out of stock <span id="out-products-count">0</span></button>
               </div>
               <label class="table-search"><span>⌕</span><input id="product-search" type="search" placeholder="Search name or SKU"></label>
+              <label class="table-search barcode-search"><span>▦</span><input id="barcode-search" type="search" placeholder="Scan barcode"></label>
             </div>
             <div class="table-wrap">
               <table class="inventory-table"><thead><tr><th>PRODUCT</th><th>SKU</th><th>UNIT PRICE</th><th>AVAILABLE</th><th>REORDER POINT</th><th>STATUS</th><th></th></tr></thead><tbody id="products-body"></tbody></table>
             </div>
             <div class="table-footer"><span id="product-results">Showing 0 products</span><button class="text-button" id="export-products">Export CSV <span>↓</span></button></div>
+          </section>
+          <section class="panel order-create-panel" id="unit-create-panel">
+            <div class="panel-heading"><div><h2>Units of measure</h2><p class="panel-description">Add organization-specific units for catalog quantities.</p></div></div>
+            <form id="unit-form" class="order-form">
+              <label>Unit name<input name="name" required maxlength="80" placeholder="Kilogram"></label>
+              <label>Abbreviation<input name="abbreviation" required maxlength="16" placeholder="kg"></label>
+              <label>Measurement type<select name="measurement_type"><option value="count">Count</option><option value="weight">Weight</option><option value="volume">Volume</option><option value="length">Length</option></select></label>
+              <button class="button button-secondary" type="submit">Add unit</button>
+            </form>
+            <p class="form-message" id="unit-message" role="status"></p>
+          </section>
+          <section class="panel order-create-panel" id="product-supplier-panel">
+            <div class="panel-heading"><div><h2>Product sourcing</h2><p class="panel-description">Link products to suppliers with their supplier SKU, cost, and lead time.</p></div></div>
+            <form id="product-supplier-form" class="order-form">
+              <label>Product<select name="product_id" id="catalog-supplier-product" required></select></label>
+              <label>Supplier<select name="supplier_id" id="catalog-supplier-id" required></select></label>
+              <label>Supplier SKU<input name="supplier_sku" maxlength="80"></label>
+              <label>Unit cost<input name="unit_cost" type="number" min="0" step="0.01" value="0" required></label>
+              <label>Lead time (days)<input name="lead_time_days" type="number" min="0" max="3650" value="0" required></label>
+              <label class="checkbox-label"><input name="is_preferred" type="checkbox"> Preferred supplier</label>
+              <button class="button button-secondary" type="submit">Save sourcing</button>
+            </form>
+            <p class="form-message" id="product-supplier-message" role="status"></p>
           </section>
         </section>
 
@@ -122,40 +198,67 @@
 
         <section class="view" id="view-purchasing">
           <div class="page-heading">
-            <div><p class="eyebrow">SUPPLY CHAIN</p><h1>Purchasing</h1><p class="page-description">Manage suppliers, order replenishment, and receive stock into inventory.</p></div>
+            <div><p class="eyebrow">SUPPLY CHAIN</p><h1 id="purchasing-page-title">Purchase orders</h1><p class="page-description" id="purchasing-page-description">Plan replenishment, track supplier orders, and receive stock into inventory.</p></div>
+            <button class="button button-primary" id="new-purchase-order-button" type="button" data-purchasing-page-link="create">＋ New purchase order</button>
           </div>
-          <div class="dashboard-grid">
+          <nav class="purchasing-subnav" aria-label="Purchasing pages">
+            <button class="purchasing-tab active" type="button" data-purchasing-page-link="orders">Purchase orders<span id="purchasing-orders-count">0</span></button>
+            <button class="purchasing-tab" type="button" data-purchasing-page-link="suppliers">Suppliers<span id="purchasing-suppliers-count">0</span></button>
+          </nav>
+          <div class="purchasing-page" id="purchasing-page-orders">
+            <section class="panel data-panel">
+              <div class="panel-heading"><div><h2>All purchase orders</h2><p class="panel-description">Download supplier-ready PDFs or receive all or part of an open order.</p></div></div>
+              <div class="table-wrap"><table><thead><tr><th>ORDER</th><th>SUPPLIER</th><th>ITEMS</th><th>EXPECTED</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody id="purchase-orders-body"></tbody></table></div>
+              <div class="table-footer"><span id="purchase-results">Showing 0 purchase orders</span></div>
+            </section>
+          </div>
+          <div class="purchasing-page" id="purchasing-page-suppliers" hidden>
             <section class="panel order-create-panel">
-              <div class="panel-heading"><div><div class="panel-title-row"><span class="heading-icon icon-blue">＋</span><h2>Add a supplier</h2></div><p class="panel-description">Keep supplier contact details with your purchasing records.</p></div></div>
-              <form id="supplier-form" class="order-form">
+              <div class="panel-heading"><div><div class="panel-title-row"><span class="heading-icon icon-blue">＋</span><h2>Add a supplier</h2></div><p class="panel-description">Save supplier contact and address details for future orders.</p></div></div>
+              <form id="supplier-form" class="supplier-form">
                 <label>Supplier name<input name="name" required maxlength="160" placeholder="Supplier name"></label>
+                <label>Contact name<input name="contact_name" maxlength="120" placeholder="Purchasing contact"></label>
                 <label>Contact email<input name="email" type="email" maxlength="254" placeholder="orders@example.com"></label>
                 <label>Phone<input name="phone" maxlength="40" placeholder="Phone number"></label>
+                <label class="supplier-address-field">Address<textarea name="address" maxlength="500" rows="2" placeholder="Supplier address"></textarea></label>
                 <button class="button button-primary" type="submit">Add supplier <span>→</span></button>
               </form>
               <p class="form-message" id="supplier-message" role="status"></p>
             </section>
-            <section class="panel order-create-panel">
-              <div class="panel-heading"><div><div class="panel-title-row"><span class="heading-icon icon-lilac">▦</span><h2>Create a purchase order</h2></div><p class="panel-description">Place a supplier order; stock changes only when received.</p></div></div>
-              <form id="purchase-order-form" class="order-form">
-                <label>Supplier<select name="supplier_id" id="purchase-supplier" required></select></label>
-                <label>Product<select name="product_id" id="purchase-product" required></select></label>
-                <label>Quantity<input name="quantity" required type="number" min="1" step="1" value="1"></label>
-                <label>Unit cost<input name="unit_cost" required type="number" min="0" step="0.01" value="0"></label>
-                <button class="button button-primary" type="submit">Create purchase order <span>→</span></button>
-              </form>
-              <p class="form-message" id="purchase-message" role="status"></p>
+            <section class="panel data-panel">
+              <div class="panel-heading"><div><h2>Supplier directory</h2><p class="panel-description">Supplier contact records available to this workspace.</p></div></div>
+              <div class="table-wrap"><table><thead><tr><th>SUPPLIER</th><th>EMAIL</th><th>PHONE</th><th>STATUS</th></tr></thead><tbody id="suppliers-body"></tbody></table></div>
             </section>
           </div>
-          <section class="panel data-panel">
-            <div class="panel-heading"><div><h2>Purchase orders</h2><p class="panel-description">Receive all or part of an open order; every receipt is recorded in stock history.</p></div></div>
-            <div class="table-wrap"><table><thead><tr><th>ORDER</th><th>SUPPLIER</th><th>ITEMS</th><th>EXPECTED</th><th>STATUS</th><th></th></tr></thead><tbody id="purchase-orders-body"></tbody></table></div>
-            <div class="table-footer"><span id="purchase-results">Showing 0 purchase orders</span></div>
-          </section>
-          <section class="panel data-panel">
-            <div class="panel-heading"><div><h2>Suppliers</h2><p class="panel-description">Supplier directory</p></div></div>
-            <div class="table-wrap"><table><thead><tr><th>SUPPLIER</th><th>EMAIL</th><th>PHONE</th><th>STATUS</th></tr></thead><tbody id="suppliers-body"></tbody></table></div>
-          </section>
+          <div class="purchasing-page" id="purchasing-page-create" hidden>
+            <section class="panel order-create-panel purchase-order-builder">
+              <div class="panel-heading"><div><div class="panel-title-row"><span class="heading-icon icon-lilac">▦</span><h2>Create a purchase order</h2></div><p class="panel-description">Choose a supplier, add the items you need, then download a PDF to send.</p></div></div>
+              <form id="purchase-order-form">
+                <div class="purchase-order-builder-grid">
+                  <div class="purchase-step">
+                    <div class="purchase-step-heading"><span>01</span><div><h3>Choose a supplier</h3><p>Select who will fulfill this order.</p></div></div>
+                    <div id="purchase-supplier-cards" class="supplier-choice-grid" role="group" aria-label="Available suppliers"></div>
+                    <input name="supplier_id" id="purchase-supplier" type="hidden">
+                    <label class="purchase-date-field">Expected delivery <span class="optional-label">Optional</span><input name="expected_at" type="date"></label>
+                  </div>
+                  <div class="purchase-step purchase-items-step">
+                    <div class="purchase-step-heading"><span>02</span><div><h3>Order items</h3><p>Add products, quantities, and agreed unit costs.</p></div></div>
+                    <div class="purchase-lines-heading"><span>PRODUCTS</span><button class="text-button" id="add-purchase-line" type="button">＋ Add item</button></div>
+                    <div id="purchase-item-lines" class="purchase-item-lines"></div>
+                    <div class="purchase-estimate"><span><strong>Estimated subtotal</strong><small>Applicable taxes and delivery charges are not calculated.</small></span><strong id="purchase-subtotal">—</strong></div>
+                  </div>
+                </div>
+                <div class="purchase-order-footer">
+                  <button class="button button-secondary" type="button" data-purchasing-page-link="orders">Cancel</button>
+                  <div class="purchase-order-submit"><p class="form-message" id="purchase-message" role="status"></p><button class="button button-primary" type="submit">Create purchase order <span>→</span></button></div>
+                </div>
+              </form>
+              <div class="purchase-created-panel" id="purchase-created-panel" hidden>
+                <div><strong id="purchase-created-number"></strong><p>Purchase order created. Download the PDF to share with your supplier.</p></div>
+                <div class="purchase-created-actions"><a class="button button-secondary" id="purchase-created-download" href="#" download>Download PDF <span>↓</span></a><button class="button button-primary" type="button" data-purchasing-page-link="orders">View purchase orders</button></div>
+              </div>
+            </section>
+          </div>
         </section>
 
         <section class="view" id="view-movements">
@@ -165,8 +268,70 @@
           </div>
           <section class="panel data-panel">
             <div class="panel-heading"><div><h2>Inventory movements</h2><p class="panel-description">Changes to on-hand quantities, newest first</p></div></div>
-            <div class="table-wrap"><table><thead><tr><th>PRODUCT</th><th>CHANGE</th><th>REASON</th><th>DATE</th></tr></thead><tbody id="movements-body"></tbody></table></div>
+            <div class="table-wrap"><table><thead><tr><th>PRODUCT</th><th>CHANGE</th><th>REASON</th><th>ACTOR</th><th>DATE</th></tr></thead><tbody id="movements-body"></tbody></table></div>
             <div class="table-footer"><span id="movement-results">Showing 0 movements</span></div>
+          </section>
+        </section>
+
+        <section class="view" id="view-team">
+          <div class="page-heading">
+            <div><p class="eyebrow">WORKSPACE SETTINGS</p><h1>Team & access</h1><p class="page-description">Invite teammates and control what they can do in this workspace.</p></div>
+          </div>
+          <section class="panel order-create-panel" id="organization-create-panel">
+            <div class="panel-heading"><div><div class="panel-title-row"><span class="heading-icon icon-lilac">W</span><h2>Create a workspace</h2></div><p class="panel-description">Separate inventory and users for another business.</p></div></div>
+            <form id="organization-form" class="order-form organization-form">
+              <label>Workspace name<input name="name" required maxlength="160" placeholder="Another business"></label>
+              <button class="button button-secondary" type="submit">Create workspace <span>→</span></button>
+            </form>
+            <p class="form-message" id="organization-message" role="status"></p>
+          </section>
+          <section class="panel order-create-panel" id="team-invite-panel">
+            <div class="panel-heading"><div><div class="panel-title-row"><span class="heading-icon icon-blue">＋</span><h2>Invite a teammate</h2></div><p class="panel-description">Choose how long the single-use invitation link stays valid (1-30 days).</p></div></div>
+            <form id="team-invite-form" class="order-form team-invite-form">
+              <label>Work email<input name="email" type="email" required maxlength="254" placeholder="teammate@company.com"></label>
+              <label>Role<select name="role"><option>Staff</option><option>Manager</option><option>Admin</option></select></label>
+              <label>Link expires in (days)<input name="expires_in_days" type="number" min="1" max="30" step="1" value="3" required></label>
+              <button class="button button-primary" type="submit">Create invite <span>→</span></button>
+            </form>
+            <p class="form-message" id="team-message" role="status"></p>
+            <div class="invitation-result" id="invitation-result" hidden>
+              <strong>Invite link created</strong>
+              <p id="invitation-expiry-note">Share this link privately. It can only be used once.</p>
+              <div><input id="invitation-link" readonly aria-label="Invitation link"><button class="button button-secondary" id="copy-invitation" type="button">Copy link</button></div>
+            </div>
+          </section>
+          <section class="panel data-panel">
+            <div class="panel-heading"><div><h2>Workspace members</h2><p class="panel-description">Access, roles, and sign-in activity for this workspace</p></div></div>
+            <div class="table-wrap"><table><thead><tr><th>MEMBER</th><th>EMAIL</th><th>ROLE</th><th>STATUS & SIGN-IN</th><th></th></tr></thead><tbody id="team-members-body"></tbody></table></div>
+            <div class="table-footer"><span id="team-results">Loading members</span></div>
+          </section>
+          <section class="panel data-panel">
+            <div class="panel-heading"><div><h2>Invitations</h2><p class="panel-description">Review pending and expired invites or revoke access before acceptance.</p></div></div>
+            <div class="table-wrap"><table><thead><tr><th>INVITEE</th><th>ROLE</th><th>STATUS</th><th>EXPIRES</th><th></th></tr></thead><tbody id="team-invitations-body"></tbody></table></div>
+          </section>
+          <section class="panel data-panel">
+            <div class="panel-heading"><div><h2>Workspace activity</h2><p class="panel-description">Recent actions attributed to individual accounts.</p></div></div>
+            <div class="table-wrap"><table><thead><tr><th>ACTOR</th><th>ACTION</th><th>ITEM</th><th>DATE</th></tr></thead><tbody id="team-activity-body"></tbody></table></div>
+          </section>
+        </section>
+        <section class="view" id="view-categories">
+          <div class="page-heading">
+            <div><p class="eyebrow">CATALOG SETUP</p><h1>Category master</h1><p class="page-description">Build a consistent category hierarchy and keep product classifications organized.</p></div>
+          </div>
+          <section class="panel order-create-panel" id="category-create-panel">
+            <div class="panel-heading"><div><div class="panel-title-row"><span class="heading-icon icon-blue">＋</span><h2 id="category-form-title">Add a category</h2></div><p class="panel-description">Create a top-level category or place it under an existing parent.</p></div></div>
+            <form id="category-form" class="category-form">
+              <label>Category name<input name="name" required maxlength="100" placeholder="Coffee & tea"></label>
+              <label>Description<input name="description" maxlength="500" placeholder="Optional"></label>
+              <label>Parent category<select name="parent_id" id="category-parent"><option value="">None (top level)</option></select></label>
+              <div class="category-form-actions"><button class="button button-primary" id="category-submit-button" type="submit">Add category <span>→</span></button><button class="button button-secondary" id="category-cancel-edit" type="button" hidden>Cancel edit</button></div>
+            </form>
+            <p class="form-message" id="category-message" role="status"></p>
+          </section>
+          <section class="panel data-panel" id="category-master-list-panel">
+            <div class="panel-heading"><div><h2>Categories</h2><p class="panel-description">Review category usage, hierarchy, and status.</p></div></div>
+            <div class="table-wrap"><table class="category-master-table"><thead><tr><th>CATEGORY</th><th>PARENT</th><th>PRODUCTS</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody id="categories-body"></tbody></table></div>
+            <div class="table-footer"><span id="category-results">Showing 0 categories</span></div>
           </section>
         </section>
         <footer class="app-footer"><span class="footer-dot"></span> Stockroom <span class="footer-divider">·</span> Powered by THESAGRA</footer>
@@ -181,7 +346,10 @@
       <div class="form-fields">
         <label>Product name<input name="name" required maxlength="120" placeholder="Ceramic pour-over"></label>
         <label>SKU<input name="sku" required maxlength="40" placeholder="BREW-001"></label>
+        <label>Brand<input name="brand" maxlength="100" placeholder="Brand name"></label>
+        <label>Category<select name="category_id" id="product-category"><option value="">Uncategorized</option></select></label>
         <label>Barcode<input name="barcode" maxlength="80" placeholder="Optional barcode"></label>
+        <label>Unit of measure<select name="base_unit_id" id="product-unit" required></select></label>
         <label>Unit price<input name="unit_price" required type="number" min="0.01" step="0.01" placeholder="24.00"></label>
         <label>Unit cost<input name="unit_cost" required type="number" min="0" step="0.01" value="0"></label>
         <label id="initial-stock-field">Opening stock<input name="stock_quantity" required type="number" min="0" step="1" placeholder="30"></label>
