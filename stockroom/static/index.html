@@ -72,6 +72,7 @@
         <button class="nav-link" data-view="products"><span class="nav-icon">▦</span>Products<span class="nav-count" id="nav-product-count">0</span></button>
         <button class="nav-link" data-view="orders"><span class="nav-icon">▤</span>Orders<span class="nav-count" id="nav-order-count">0</span></button>
         <button class="nav-link" data-view="purchasing"><span class="nav-icon">⇄</span>Purchasing<span class="nav-count" id="nav-purchase-count">0</span></button>
+        <button class="nav-link" data-view="counts"><span class="nav-icon">✓</span>Stock counts<span class="nav-count" id="nav-counts-count">0</span></button>
         <button class="nav-link" data-view="movements"><span class="nav-icon">↕</span>Stock history</button>
         <p class="nav-label nav-label-spaced">MANAGE</p>
         <button class="nav-link" data-view="products" data-filter="low"><span class="nav-icon alert-nav-icon">!</span>Low stock<span class="nav-count attention-count" id="nav-low-count">0</span></button>
@@ -270,6 +271,29 @@
             <div class="panel-heading"><div><h2>Inventory movements</h2><p class="panel-description">Changes to on-hand quantities, newest first</p></div></div>
             <div class="table-wrap"><table><thead><tr><th>PRODUCT</th><th>CHANGE</th><th>REASON</th><th>ACTOR</th><th>DATE</th></tr></thead><tbody id="movements-body"></tbody></table></div>
             <div class="table-footer"><span id="movement-results">Showing 0 movements</span></div>
+          </section>
+        </section>
+
+        <section class="view" id="view-counts">
+          <div class="page-heading">
+            <div><p class="eyebrow">INVENTORY CONTROL</p><h1>Stock counts</h1><p class="page-description">Compare a physical count with recorded stock, then review the variance before making any adjustment.</p></div>
+            <button class="button button-primary" id="start-stock-count" type="button">＋ Start stock count</button>
+          </div>
+          <section class="panel data-panel">
+            <div class="panel-heading"><div><h2>Count sessions</h2><p class="panel-description">Each session snapshots the expected quantity when it starts.</p></div></div>
+            <div class="table-wrap"><table><thead><tr><th>SESSION</th><th>WAREHOUSE</th><th>ITEMS COUNTED</th><th>VARIANCES</th><th>STATUS</th><th>STARTED</th><th></th></tr></thead><tbody id="stock-counts-body"></tbody></table></div>
+            <div class="table-footer"><span id="stock-counts-results">Showing 0 sessions</span></div>
+          </section>
+          <section class="panel data-panel" id="stock-count-detail" hidden>
+            <div class="panel-heading">
+              <div><h2 id="stock-count-title">Stock count</h2><p class="panel-description" id="stock-count-description"></p></div>
+              <button class="button button-primary" id="submit-stock-count" type="button">Submit count for review</button>
+            </div>
+            <div class="table-toolbar">
+              <label class="table-search barcode-search"><span>▦</span><input id="stock-count-barcode" type="search" placeholder="Scan barcode or enter SKU"></label>
+              <p class="panel-description" id="stock-count-message" role="status"></p>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>PRODUCT</th><th>SKU / BARCODE</th><th>EXPECTED</th><th>COUNTED</th><th>VARIANCE</th><th></th></tr></thead><tbody id="stock-count-items-body"></tbody></table></div>
           </section>
         </section>
 

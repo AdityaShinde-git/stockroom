@@ -171,6 +171,142 @@ class InventoryAPITests(unittest.TestCase):
         self.assertEqual(stock_adjusted["actor_email"], "owner@example.test")
         self.assertIn('"Cycle count"', stock_adjusted["after_json"])
 
+    def test_stock_count_captures_variance_and_submission_is_repeatable(self):
+        created = self.api_request(
+            "POST",
+            "/api/products",
+            json={
+                "sku": "COUNT-1",
+                "name": "Countable item",
+                "unit_price": 10,
+                "stock_quantity": 5,
+            },
+        )
+        self.assertEqual(created.status_code, 201, created.text)
+
+        started = self.api_request("POST", "/api/stock-counts")
+        self.assertEqual(started.status_code, 201, started.text)
+        count = started.json()
+        self.assertEqual(count["status"], "in_progress")
+        self.assertEqual(len(count["items"]), 1)
+        item = count["items"][0]
+        self.assertEqual(item["expected_quantity"], 5)
+        self.assertIsNone(item["counted_quantity"])
+
+        adjusted = self.api_request(
+            "POST",
+            f"/api/products/{created.json()['id']}/adjust",
+            json={"quantity_change": 1, "reason": "Receipt during count"},
+        )
+        self.assertEqual(adjusted.status_code, 200, adjusted.text)
+
+        recorded = self.api_request(
+            "PATCH",
+            f"/api/stock-counts/{count['id']}/items/{item['id']}",
+            json={"counted_quantity": 3.25},
+        )
+        self.assertEqual(recorded.status_code, 200, recorded.text)
+        self.assertEqual(recorded.json()["items"][0]["variance_quantity"], -1.75)
+
+        submitted = self.api_request(
+            "POST", f"/api/stock-counts/{count['id']}/submit"
+        )
+        self.assertEqual(submitted.status_code, 200, submitted.text)
+        self.assertEqual(submitted.json()["status"], "submitted")
+        retried = self.api_request(
+            "POST", f"/api/stock-counts/{count['id']}/submit"
+        )
+        self.assertEqual(retried.status_code, 200, retried.text)
+        self.assertEqual(retried.json()["status"], "submitted")
+        self.assertEqual(
+            self.api_request("GET", "/api/products").json()[0]["stock_quantity"],
+            6,
+        )
+        summaries = self.api_request("GET", "/api/stock-counts").json()
+        self.assertEqual(len(summaries), 1)
+        self.assertEqual(summaries[0]["item_count"], 1)
+        self.assertEqual(summaries[0]["counted_item_count"], 1)
+        self.assertEqual(summaries[0]["discrepancy_count"], 1)
+        rejected_edit = self.api_request(
+            "PATCH",
+            f"/api/stock-counts/{count['id']}/items/{item['id']}",
+            json={"counted_quantity": 4},
+        )
+        self.assertEqual(rejected_edit.status_code, 409)
+
+    def test_stock_count_cannot_submit_with_unentered_items(self):
+        for sku in ("COUNT-A", "COUNT-B"):
+            created = self.api_request(
+                "POST",
+                "/api/products",
+                json={
+                    "sku": sku,
+                    "name": sku,
+                    "unit_price": 10,
+                    "stock_quantity": 1,
+                },
+            )
+            self.assertEqual(created.status_code, 201, created.text)
+
+        count = self.api_request("POST", "/api/stock-counts").json()
+        first_item = count["items"][0]
+        recorded = self.api_request(
+            "PATCH",
+            f"/api/stock-counts/{count['id']}/items/{first_item['id']}",
+            json={"counted_quantity": 0},
+        )
+        self.assertEqual(recorded.status_code, 200, recorded.text)
+        incomplete = self.api_request(
+            "POST", f"/api/stock-counts/{count['id']}/submit"
+        )
+        self.assertEqual(incomplete.status_code, 409)
+
+        for item in count["items"][1:]:
+            recorded = self.api_request(
+                "PATCH",
+                f"/api/stock-counts/{count['id']}/items/{item['id']}",
+                json={"counted_quantity": 1},
+            )
+            self.assertEqual(recorded.status_code, 200, recorded.text)
+        submitted = self.api_request(
+            "POST", f"/api/stock-counts/{count['id']}/submit"
+        )
+        self.assertEqual(submitted.status_code, 200, submitted.text)
+
+    def test_stock_count_is_scoped_to_the_active_workspace(self):
+        created = self.api_request(
+            "POST",
+            "/api/products",
+            json={
+                "sku": "PRIVATE-COUNT",
+                "name": "Private count item",
+                "unit_price": 10,
+                "stock_quantity": 1,
+            },
+        )
+        self.assertEqual(created.status_code, 201, created.text)
+        count = self.api_request("POST", "/api/stock-counts").json()
+
+        other_workspace = self.api_request(
+            "POST",
+            "/api/organizations",
+            json={"name": "Another workspace"},
+        )
+        self.assertEqual(other_workspace.status_code, 201, other_workspace.text)
+        switched = self.api_request(
+            "POST",
+            "/api/auth/switch-organization",
+            json={"organization_id": other_workspace.json()["id"]},
+        )
+        self.assertEqual(switched.status_code, 200, switched.text)
+        self.assertEqual(self.api_request("GET", "/api/stock-counts").json(), [])
+        self.assertEqual(
+            self.api_request(
+                "GET", f"/api/stock-counts/{count['id']}"
+            ).status_code,
+            404,
+        )
+
     def test_catalog_metadata_barcode_lookup_and_idempotent_adjustment(self):
         category = self.api_request(
             "POST",

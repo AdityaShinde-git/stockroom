@@ -1,5 +1,6 @@
 import json
 import os
+import secrets
 import threading
 from datetime import datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP
@@ -41,6 +42,14 @@ class PurchaseOrderNotFound(InventoryError):
 
 
 class InvalidReceipt(InventoryError):
+    pass
+
+
+class StockCountNotFound(InventoryError):
+    pass
+
+
+class InvalidStockCount(InventoryError):
     pass
 
 
@@ -916,6 +925,7 @@ class InventoryStore:
                 "id INTEGER PRIMARY KEY AUTO_INCREMENT, "
                 "organization_id INTEGER NOT NULL, "
                 "warehouse_id INTEGER NOT NULL, "
+                "session_key TEXT, "
                 "status TEXT NOT NULL DEFAULT 'draft', "
                 "started_by INTEGER, "
                 "approved_by INTEGER, "
@@ -1039,6 +1049,7 @@ class InventoryStore:
             )
 
         for table_name, column_name, definition in (
+            ("stock_counts", "session_key", "TEXT"),
             ("inventory_balances", "product_variant_id", "INTEGER"),
             ("inventory_balances", "warehouse_location_id", "INTEGER"),
             ("inventory_balances", "on_hand_scaled", "INTEGER"),
@@ -1137,6 +1148,21 @@ class InventoryStore:
                 "uq_inventory_bucket_tracking",
                 "inventory_stock_buckets",
                 ("organization_id", "product_variant_id", "warehouse_location_id", "tracking_key"),
+            ),
+            (
+                "uq_stock_count_session_key",
+                "stock_counts",
+                ("session_key",),
+            ),
+            (
+                "uq_stock_count_item_variant_location",
+                "stock_count_items",
+                (
+                    "organization_id",
+                    "stock_count_id",
+                    "product_variant_id",
+                    "warehouse_location_id",
+                ),
             ),
             (
                 "uq_inventory_lot",
@@ -3125,6 +3151,388 @@ class InventoryStore:
                     }
                 )
         return mismatches
+
+    def create_stock_count(self, organization_id=None, started_by=None):
+        organization_id = organization_id or self.default_organization_id
+        defaults = self._organization_defaults(organization_id)
+        session_key = secrets.token_urlsafe(24)
+        with self.lock:
+            self._execute("BEGIN;")
+            try:
+                self._execute(
+                    "INSERT INTO stock_counts "
+                    "(organization_id, warehouse_id, session_key, status, "
+                    "started_by) VALUES (?, ?, ?, 'in_progress', ?);",
+                    [
+                        organization_id,
+                        defaults["warehouse_id"],
+                        session_key,
+                        started_by,
+                    ],
+                )
+                count_id = self._execute(
+                    "SELECT id FROM stock_counts WHERE session_key=?;",
+                    [session_key],
+                ).rows[0][0]
+                variants = self._execute(
+                    "SELECT pv.id, p.id, p.name, pv.sku "
+                    "FROM product_variants pv "
+                    "JOIN products p ON p.id=pv.product_id "
+                    "WHERE pv.organization_id=? AND pv.is_active=TRUE "
+                    "AND p.organization_id=? AND p.is_active=TRUE "
+                    "ORDER BY p.name;",
+                    [organization_id, organization_id],
+                ).rows
+                balances = self._execute(
+                    "SELECT product_variant_id, on_hand_quantity, "
+                    "on_hand_scaled FROM inventory_balances "
+                    "WHERE organization_id=? AND warehouse_location_id=?;",
+                    [
+                        organization_id,
+                        defaults["warehouse_location_id"],
+                    ],
+                ).rows
+                quantities = {
+                    row[0]: (row[1], row[2])
+                    for row in balances
+                }
+                for variant_id, _product_id, _name, _sku in variants:
+                    on_hand_quantity, on_hand_scaled = quantities.get(
+                        variant_id, (0, 0)
+                    )
+                    expected_quantity = (
+                        on_hand_scaled
+                        if on_hand_scaled is not None
+                        else (on_hand_quantity or 0) * 10000
+                    )
+                    self._execute(
+                        "INSERT INTO stock_count_items "
+                        "(organization_id, stock_count_id, "
+                        "product_variant_id, warehouse_location_id, "
+                        "expected_quantity_scaled) "
+                        "VALUES (?, ?, ?, ?, ?);",
+                        [
+                            organization_id,
+                            count_id,
+                            variant_id,
+                            defaults["warehouse_location_id"],
+                            expected_quantity,
+                        ],
+                    )
+                self.record_audit_event(
+                    organization_id,
+                    started_by,
+                    "stock_count.started",
+                    "stock_count",
+                    count_id,
+                    after={
+                        "status": "in_progress",
+                        "item_count": len(variants),
+                    },
+                )
+                self._execute("COMMIT;")
+            except Exception:
+                if self._in_transaction():
+                    self._execute("ROLLBACK;")
+                raise
+        return self.get_stock_count(count_id, organization_id)
+
+    def list_stock_counts(self, organization_id=None):
+        organization_id = organization_id or self.default_organization_id
+        with self.lock:
+            count_rows = self._execute(
+                "SELECT sc.id, sc.warehouse_id, w.name, sc.status, "
+                "sc.started_by, sc.approved_by, sc.started_at, "
+                "sc.submitted_at, sc.closed_at FROM stock_counts sc "
+                "JOIN warehouses w ON w.id=sc.warehouse_id "
+                "WHERE sc.organization_id=? AND w.organization_id=? "
+                "ORDER BY sc.id DESC LIMIT 100;",
+                [organization_id, organization_id],
+            ).rows
+            if count_rows:
+                first_count_id = min(row[0] for row in count_rows)
+                item_counts = self._execute(
+                    "SELECT stock_count_id, COUNT(*), "
+                    "COUNT(counted_quantity_scaled) FROM stock_count_items "
+                    "WHERE organization_id=? AND stock_count_id>=? "
+                    "GROUP BY stock_count_id;",
+                    [organization_id, first_count_id],
+                ).rows
+                discrepancy_counts = self._execute(
+                    "SELECT stock_count_id, COUNT(*) FROM stock_count_items "
+                    "WHERE organization_id=? AND stock_count_id>=? "
+                    "AND variance_scaled != 0 GROUP BY stock_count_id;",
+                    [organization_id, first_count_id],
+                ).rows
+            else:
+                item_counts = []
+                discrepancy_counts = []
+        items_by_count = {
+            row[0]: (row[1], row[2])
+            for row in item_counts
+        }
+        discrepancies_by_count = {
+            row[0]: row[1]
+            for row in discrepancy_counts
+        }
+        return [
+            {
+                "id": row[0],
+                "warehouse_id": row[1],
+                "warehouse_name": row[2],
+                "status": row[3],
+                "started_by": row[4],
+                "approved_by": row[5],
+                "started_at": row[6],
+                "submitted_at": row[7],
+                "closed_at": row[8],
+                "item_count": items_by_count.get(row[0], (0, 0))[0],
+                "counted_item_count": items_by_count.get(row[0], (0, 0))[1],
+                "discrepancy_count": discrepancies_by_count.get(row[0], 0),
+            }
+            for row in count_rows
+        ]
+
+    def get_stock_count(self, stock_count_id, organization_id=None):
+        organization_id = organization_id or self.default_organization_id
+        with self.lock:
+            count = self._execute(
+                "SELECT sc.id, sc.warehouse_id, w.name, sc.status, "
+                "sc.started_by, sc.approved_by, sc.started_at, "
+                "sc.submitted_at, sc.closed_at FROM stock_counts sc "
+                "JOIN warehouses w ON w.id=sc.warehouse_id "
+                "WHERE sc.id=? AND sc.organization_id=? "
+                "AND w.organization_id=?;",
+                [stock_count_id, organization_id, organization_id],
+            ).rows
+            if not count:
+                raise StockCountNotFound(
+                    f"Stock count {stock_count_id} does not exist"
+                )
+            item_rows = self._execute(
+                "SELECT sci.id, pv.product_id, pv.id, p.name, pv.sku, "
+                "p.barcode, pv.variant_name, wl.id, wl.name, "
+                "sci.expected_quantity_scaled, "
+                "sci.counted_quantity_scaled, sci.variance_scaled, "
+                "sci.counted_by, sci.counted_at "
+                "FROM stock_count_items sci "
+                "JOIN product_variants pv ON pv.id=sci.product_variant_id "
+                "JOIN products p ON p.id=pv.product_id "
+                "JOIN warehouse_locations wl "
+                "ON wl.id=sci.warehouse_location_id "
+                "WHERE sci.stock_count_id=? AND sci.organization_id=? "
+                "AND pv.organization_id=? AND p.organization_id=? "
+                "AND wl.organization_id=? "
+                "ORDER BY p.name;",
+                [
+                    stock_count_id,
+                    organization_id,
+                    organization_id,
+                    organization_id,
+                    organization_id,
+                ],
+            ).rows
+
+        row = count[0]
+        items = []
+        for item in item_rows:
+            expected_scaled = item[9] or 0
+            counted_scaled = item[10]
+            variance_scaled = (
+                item[11]
+                if item[11] is not None
+                else (
+                    counted_scaled - expected_scaled
+                    if counted_scaled is not None
+                    else None
+                )
+            )
+            items.append(
+                {
+                    "id": item[0],
+                    "product_id": item[1],
+                    "product_variant_id": item[2],
+                    "product_name": item[3],
+                    "sku": item[4],
+                    "barcode": item[5],
+                    "variant_name": item[6],
+                    "warehouse_location_id": item[7],
+                    "warehouse_location_name": item[8],
+                    "expected_quantity": expected_scaled / 10000,
+                    "expected_quantity_scaled": expected_scaled,
+                    "counted_quantity": (
+                        counted_scaled / 10000
+                        if counted_scaled is not None
+                        else None
+                    ),
+                    "counted_quantity_scaled": counted_scaled,
+                    "variance_quantity": (
+                        variance_scaled / 10000
+                        if variance_scaled is not None
+                        else None
+                    ),
+                    "variance_scaled": variance_scaled,
+                    "counted_by": item[12],
+                    "counted_at": item[13],
+                }
+            )
+        return {
+            "id": row[0],
+            "warehouse_id": row[1],
+            "warehouse_name": row[2],
+            "status": row[3],
+            "started_by": row[4],
+            "approved_by": row[5],
+            "started_at": row[6],
+            "submitted_at": row[7],
+            "closed_at": row[8],
+            "items": items,
+        }
+
+    def record_stock_count_item(
+        self,
+        stock_count_id,
+        item_id,
+        counted_quantity,
+        organization_id=None,
+        counted_by=None,
+    ):
+        organization_id = organization_id or self.default_organization_id
+        counted_quantity_scaled = self._scaled_amount(counted_quantity)
+        if counted_quantity_scaled < 0:
+            raise InventoryError("Counted quantity must be a non-negative integer")
+        with self.lock:
+            self._execute("BEGIN;")
+            try:
+                count = self._execute(
+                    "SELECT status FROM stock_counts "
+                    "WHERE id=? AND organization_id=?;",
+                    [stock_count_id, organization_id],
+                ).rows
+                if not count:
+                    raise StockCountNotFound(
+                        f"Stock count {stock_count_id} does not exist"
+                    )
+                if count[0][0] != "in_progress":
+                    raise InvalidStockCount(
+                        "Only in-progress stock counts can be edited"
+                    )
+                item = self._execute(
+                    "SELECT expected_quantity_scaled, "
+                    "counted_quantity_scaled FROM stock_count_items "
+                    "WHERE id=? AND stock_count_id=? AND organization_id=?;",
+                    [item_id, stock_count_id, organization_id],
+                ).rows
+                if not item:
+                    raise InvalidStockCount(
+                        f"Item {item_id} does not belong to this stock count"
+                    )
+                expected_scaled, previous_scaled = item[0]
+                variance_scaled = (
+                    counted_quantity_scaled - expected_scaled
+                )
+                counted_at = datetime.now(timezone.utc).isoformat()
+                self._execute(
+                    "UPDATE stock_count_items "
+                    "SET counted_quantity_scaled=?, variance_scaled=?, "
+                    "counted_by=?, counted_at=? "
+                    "WHERE id=? AND stock_count_id=? AND organization_id=?;",
+                    [
+                        counted_quantity_scaled,
+                        variance_scaled,
+                        counted_by,
+                        counted_at,
+                        item_id,
+                        stock_count_id,
+                        organization_id,
+                    ],
+                )
+                self.record_audit_event(
+                    organization_id,
+                    counted_by,
+                    "stock_count.item_counted",
+                    "stock_count_item",
+                    item_id,
+                    before={"counted_quantity_scaled": previous_scaled},
+                    after={
+                        "counted_quantity_scaled": counted_quantity_scaled,
+                        "variance_scaled": variance_scaled,
+                    },
+                )
+                self._execute("COMMIT;")
+            except Exception:
+                if self._in_transaction():
+                    self._execute("ROLLBACK;")
+                raise
+        return self.get_stock_count(stock_count_id, organization_id)
+
+    def submit_stock_count(self, stock_count_id, organization_id=None,
+                           submitted_by=None):
+        organization_id = organization_id or self.default_organization_id
+        with self.lock:
+            self._execute("BEGIN;")
+            try:
+                count = self._execute(
+                    "SELECT status FROM stock_counts "
+                    "WHERE id=? AND organization_id=?;",
+                    [stock_count_id, organization_id],
+                ).rows
+                if not count:
+                    raise StockCountNotFound(
+                        f"Stock count {stock_count_id} does not exist"
+                    )
+                if count[0][0] == "submitted":
+                    self._execute("COMMIT;")
+                    return self.get_stock_count(
+                        stock_count_id, organization_id
+                    )
+                if count[0][0] != "in_progress":
+                    raise InvalidStockCount(
+                        "Only in-progress stock counts can be submitted"
+                    )
+                items = self._execute(
+                    "SELECT counted_quantity_scaled, variance_scaled "
+                    "FROM stock_count_items WHERE stock_count_id=? "
+                    "AND organization_id=?;",
+                    [stock_count_id, organization_id],
+                ).rows
+                if any(item[0] is None for item in items):
+                    raise InvalidStockCount(
+                        "Count every item before submitting this stock count"
+                    )
+                submitted_at = datetime.now(timezone.utc).isoformat()
+                self._execute(
+                    "UPDATE stock_counts SET status='submitted', "
+                    "submitted_at=? "
+                    "WHERE id=? AND organization_id=? "
+                    "AND status='in_progress';",
+                    [
+                        submitted_at,
+                        stock_count_id,
+                        organization_id,
+                    ],
+                )
+                self.record_audit_event(
+                    organization_id,
+                    submitted_by,
+                    "stock_count.submitted",
+                    "stock_count",
+                    stock_count_id,
+                    before={"status": "in_progress"},
+                    after={
+                        "status": "submitted",
+                        "item_count": len(items),
+                        "discrepancy_count": sum(
+                            1 for item in items if item[1] != 0
+                        ),
+                    },
+                )
+                self._execute("COMMIT;")
+            except Exception:
+                if self._in_transaction():
+                    self._execute("ROLLBACK;")
+                raise
+        return self.get_stock_count(stock_count_id, organization_id)
 
     def list_categories(self, organization_id=None):
         organization_id = organization_id or self.default_organization_id

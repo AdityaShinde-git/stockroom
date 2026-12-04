@@ -22,8 +22,10 @@ from .store import (
     InventoryError,
     InventoryStore,
     InvalidInvitation,
+    InvalidStockCount,
     PurchaseOrderNotFound,
     ProductNotFound,
+    StockCountNotFound,
     SupplierNotFound,
 )
 from .security import (
@@ -112,6 +114,11 @@ class OrderInput(BaseModel):
 class StockAdjustmentInput(BaseModel):
     quantity_change: int = Field(ne=0)
     reason: str = Field(min_length=3, max_length=160)
+
+
+class StockCountItemInput(BaseModel):
+    counted_quantity: float = Field(ge=0, le=999999999, allow_inf_nan=False)
+
 
 class PurchaseOrderItemInput(BaseModel):
     product_id: int = Field(gt=0)
@@ -946,6 +953,82 @@ def create_app(database_path=None, bootstrap_token=None):
             actor["organization_id"]
         )
         return {"balanced": not mismatches, "mismatches": mismatches}
+
+    @app.get("/api/stock-counts")
+    def list_stock_counts(
+        request: Request,
+        actor=Depends(permission_required("inventory.read")),
+    ):
+        return request.app.state.store.list_stock_counts(
+            actor["organization_id"]
+        )
+
+    @app.post("/api/stock-counts", status_code=201)
+    def create_stock_count(
+        request: Request,
+        actor=Depends(permission_required("inventory.write")),
+    ):
+        try:
+            return request.app.state.store.create_stock_count(
+                organization_id=actor["organization_id"],
+                started_by=actor["user_id"],
+            )
+        except InventoryError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @app.get("/api/stock-counts/{stock_count_id}")
+    def get_stock_count(
+        stock_count_id: int,
+        request: Request,
+        actor=Depends(permission_required("inventory.read")),
+    ):
+        try:
+            return request.app.state.store.get_stock_count(
+                stock_count_id,
+                actor["organization_id"],
+            )
+        except StockCountNotFound as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.patch(
+        "/api/stock-counts/{stock_count_id}/items/{item_id}"
+    )
+    def record_stock_count_item(
+        stock_count_id: int,
+        item_id: int,
+        payload: StockCountItemInput,
+        request: Request,
+        actor=Depends(permission_required("inventory.write")),
+    ):
+        try:
+            return request.app.state.store.record_stock_count_item(
+                stock_count_id,
+                item_id,
+                payload.counted_quantity,
+                organization_id=actor["organization_id"],
+                counted_by=actor["user_id"],
+            )
+        except StockCountNotFound as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except InventoryError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @app.post("/api/stock-counts/{stock_count_id}/submit")
+    def submit_stock_count(
+        stock_count_id: int,
+        request: Request,
+        actor=Depends(permission_required("inventory.write")),
+    ):
+        try:
+            return request.app.state.store.submit_stock_count(
+                stock_count_id,
+                organization_id=actor["organization_id"],
+                submitted_by=actor["user_id"],
+            )
+        except StockCountNotFound as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except InvalidStockCount as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     @app.get("/api/products/{product_id}/history")
     def product_history(

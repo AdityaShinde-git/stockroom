@@ -144,6 +144,12 @@ tbody tr:hover { background: #fbfcfb; }
 .order-total { color: #344138; font-size: 11px; font-weight: 700; }
 .movement-positive { color: #397650; }
 .movement-negative { color: #ad514b; }
+.count-quantity-input { width: 112px; padding: 8px; border: 1px solid #dfe6e0; border-radius: 6px; color: var(--ink); background: #fff; font-variant-numeric: tabular-nums; }
+.count-quantity-input:focus { border-color: #77aa85; outline: 3px solid #2f76501a; }
+#stock-count-detail .table-toolbar { align-items: center; }
+#stock-count-message { margin: 0; }
+#stock-count-message.error { color: var(--red); }
+[data-stock-count-row].count-highlight { background: var(--green-pale); }
 .product-preview { margin-bottom: 2px; }
 .data-panel { margin-bottom: 15px; }
 .table-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 0 20px 15px; }

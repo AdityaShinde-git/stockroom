@@ -6,6 +6,8 @@ const state = {
   movements: [],
   suppliers: [],
   purchaseOrders: [],
+  stockCounts: [],
+  activeStockCount: null,
   purchaseItems: [],
   selectedPurchaseSupplierId: null,
   purchasingPage: "orders",
@@ -333,6 +335,79 @@ function renderMovements() {
   byId("movement-results").textContent = `Showing ${state.movements.length} recent movements`;
 }
 
+function renderStockCounts() {
+  const counts = state.stockCounts;
+  byId("nav-counts-count").textContent = counts.length;
+  byId("stock-counts-body").innerHTML = counts.length
+    ? counts.map((count) => {
+      const statusClass = count.status === "in_progress" ? "status-low" : "status-in";
+      return `<tr>
+        <td><strong>Count #${count.id}</strong></td>
+        <td>${escapeHTML(count.warehouse_name)}</td>
+        <td>${count.counted_item_count} / ${count.item_count}</td>
+        <td>${count.discrepancy_count}</td>
+        <td><span class="status-pill ${statusClass}">${escapeHTML(count.status.replaceAll("_", " "))}</span></td>
+        <td>${dateTimeLabel(count.started_at)}</td>
+        <td><button class="text-button" type="button" data-open-stock-count="${count.id}">Open <span>→</span></button></td>
+      </tr>`;
+    }).join("")
+    : '<tr><td class="empty-cell" colspan="7">No count sessions yet. Start one to compare a physical count with recorded stock.</td></tr>';
+  byId("stock-counts-results").textContent = `Showing ${counts.length} count sessions`;
+
+  const count = state.activeStockCount;
+  const detail = byId("stock-count-detail");
+  detail.hidden = !count;
+  if (!count) return;
+
+  byId("stock-count-title").textContent = `Count #${count.id} · ${count.warehouse_name}`;
+  byId("stock-count-description").textContent =
+    `${count.status.replaceAll("_", " ")} · Started ${dateTimeLabel(count.started_at)} · ${count.items.length} products in snapshot`;
+  byId("submit-stock-count").hidden = count.status !== "in_progress";
+  byId("stock-count-items-body").innerHTML = count.items.length
+    ? count.items.map((item) => {
+      const editable = count.status === "in_progress";
+      const variance = item.variance_quantity;
+      const varianceText = variance === null
+        ? "—"
+        : `${variance > 0 ? "+" : ""}${variance}`;
+      const varianceClass = variance === null || variance === 0
+        ? ""
+        : variance > 0 ? "movement-positive" : "movement-negative";
+      return `<tr data-stock-count-row="${item.id}">
+        <td><strong>${escapeHTML(item.product_name)}</strong><small class="team-last-login">${escapeHTML(item.variant_name)}</small></td>
+        <td>${escapeHTML(item.sku)}${item.barcode ? `<small class="team-last-login">${escapeHTML(item.barcode)}</small>` : ""}</td>
+        <td>${item.expected_quantity}</td>
+        <td><input class="count-quantity-input" type="number" min="0" step="0.0001" value="${item.counted_quantity === null ? "" : item.counted_quantity}" placeholder="Enter count" aria-label="Counted quantity for ${escapeHTML(item.product_name)}" data-stock-count-quantity="${item.id}" ${editable ? "" : "disabled"}></td>
+        <td><strong class="${varianceClass}">${varianceText}</strong></td>
+        <td><button class="text-button" type="button" data-save-stock-count-item="${item.id}" ${editable ? "" : "hidden"}>Save</button></td>
+      </tr>`;
+    }).join("")
+    : '<tr><td class="empty-cell" colspan="6">There are no active products in this warehouse to count.</td></tr>';
+  byId("stock-count-message").textContent = "";
+  byId("stock-count-message").classList.remove("error");
+}
+
+function stockCountSummary(count) {
+  return {
+    id: count.id,
+    warehouse_id: count.warehouse_id,
+    warehouse_name: count.warehouse_name,
+    status: count.status,
+    started_by: count.started_by,
+    approved_by: count.approved_by,
+    started_at: count.started_at,
+    submitted_at: count.submitted_at,
+    closed_at: count.closed_at,
+    item_count: count.items.length,
+    counted_item_count: count.items.filter(
+      (item) => item.counted_quantity !== null,
+    ).length,
+    discrepancy_count: count.items.filter(
+      (item) => item.variance_scaled !== null && item.variance_scaled !== 0,
+    ).length,
+  };
+}
+
 function updatePurchaseSubtotal() {
   const subtotal = state.purchaseItems.reduce(
     (total, item) => total + (Number(item.quantity) || 0) * (Number(item.unit_cost) || 0),
@@ -492,7 +567,7 @@ function renderTeam() {
 }
 
 async function refresh() {
-  const [products, orders, summary, movements, suppliers, purchaseOrders, categories, units] = await Promise.all([
+  const [products, orders, summary, movements, suppliers, purchaseOrders, categories, units, stockCounts] = await Promise.all([
     request("/api/products"),
     request("/api/orders"),
     request("/api/summary"),
@@ -501,6 +576,7 @@ async function refresh() {
     request("/api/purchase-orders"),
     request("/api/categories"),
     request("/api/units"),
+    request("/api/stock-counts"),
   ]);
   state.products = products;
   state.orders = orders;
@@ -510,10 +586,12 @@ async function refresh() {
   state.purchaseOrders = purchaseOrders;
   state.categories = categories;
   state.units = units;
+  state.stockCounts = stockCounts;
   renderDashboard();
   renderProducts();
   renderOrders();
   renderMovements();
+  renderStockCounts();
   renderPurchasing();
   renderProductSelects();
   renderCatalogInputs();
@@ -539,6 +617,7 @@ function applyRoleVisibility() {
   byId("category-create-panel").hidden = !canManageCatalog;
   byId("unit-create-panel").hidden = !canManageCatalog;
   byId("product-supplier-panel").hidden = !canManagePurchasing;
+  byId("start-stock-count").hidden = !["Owner", "Admin", "Manager", "Staff"].includes(role);
   document.querySelector('[data-view="team"]').hidden = !canManageTeam;
 }
 
@@ -578,6 +657,12 @@ function showAuthPanel(panelId, message = "") {
 async function initializeApp() {
   try {
     const identity = await request("/api/auth/me");
+    if (
+      state.currentOrganization
+      && state.currentOrganization.id !== identity.organization.id
+    ) {
+      state.activeStockCount = null;
+    }
     state.currentUser = identity.user;
     state.currentOrganization = identity.organization;
     state.currentRole = identity.role;
@@ -703,7 +788,7 @@ function changeView(name, filter = null) {
   document.querySelectorAll(".nav-link").forEach((element) => {
     element.classList.toggle("active", element.dataset.view === name && (!filter || element.dataset.filter === filter));
   });
-  const labels = { dashboard: "Overview", products: "Products", categories: "Categories", orders: "Orders", purchasing: "Purchasing", movements: "Stock history", team: "Team & access" };
+  const labels = { dashboard: "Overview", products: "Products", categories: "Categories", orders: "Orders", purchasing: "Purchasing", counts: "Stock counts", movements: "Stock history", team: "Team & access" };
   byId("current-section").textContent = labels[name] || "Overview";
   if (name === "purchasing") changePurchasingPage(state.purchasingPage, false);
   if (filter) {
@@ -754,6 +839,119 @@ function changePurchasingPage(name, resetCreated = true) {
 
 document.querySelectorAll("[data-view]").forEach((button) => {
   button.addEventListener("click", () => changeView(button.dataset.view, button.dataset.filter || null));
+});
+
+byId("start-stock-count").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const count = await request("/api/stock-counts", { method: "POST" });
+    state.activeStockCount = count;
+    await refresh();
+    changeView("counts");
+    toast(`Stock count #${count.id} started.`);
+  } catch (error) {
+    toast(`Could not start stock count: ${error.message}`, true);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+byId("stock-counts-body").addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-open-stock-count]");
+  if (!button) return;
+  button.disabled = true;
+  try {
+    state.activeStockCount = await request(
+      `/api/stock-counts/${Number(button.dataset.openStockCount)}`,
+    );
+    renderStockCounts();
+  } catch (error) {
+    toast(`Could not load stock count: ${error.message}`, true);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+byId("stock-count-items-body").addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-save-stock-count-item]");
+  if (!button || !state.activeStockCount) return;
+  const itemId = Number(button.dataset.saveStockCountItem);
+  const input = byId("stock-count-items-body").querySelector(
+    `[data-stock-count-quantity="${itemId}"]`,
+  );
+  const quantity = Number(input.value);
+  if (!input.value.trim() || !Number.isFinite(quantity) || quantity < 0) {
+    showFormError("stock-count-message", "Enter a valid non-negative quantity.");
+    input.focus();
+    return;
+  }
+  button.disabled = true;
+  try {
+    const count = await request(
+      `/api/stock-counts/${state.activeStockCount.id}/items/${itemId}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ counted_quantity: quantity }),
+      },
+    );
+    state.activeStockCount = count;
+    state.stockCounts = state.stockCounts.map(
+      (item) => item.id === count.id ? stockCountSummary(count) : item,
+    );
+    renderStockCounts();
+    const updatedItem = count.items.find((item) => item.id === itemId);
+    byId("stock-count-message").textContent =
+      `Saved. Variance: ${updatedItem.variance_quantity > 0 ? "+" : ""}${updatedItem.variance_quantity}.`;
+  } catch (error) {
+    showFormError("stock-count-message", `Could not save count: ${error.message}`);
+    button.disabled = false;
+  }
+});
+
+byId("stock-count-barcode").addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") return;
+  event.preventDefault();
+  const search = event.currentTarget.value.trim().toLowerCase();
+  if (!search || !state.activeStockCount) return;
+  const item = state.activeStockCount.items.find(
+    (entry) => entry.barcode?.toLowerCase() === search || entry.sku.toLowerCase() === search,
+  );
+  if (!item) {
+    showFormError("stock-count-message", `No item in this count matches "${search}".`);
+    return;
+  }
+  const row = document.querySelector(`[data-stock-count-row="${item.id}"]`);
+  const input = document.querySelector(`[data-stock-count-quantity="${item.id}"]`);
+  row.scrollIntoView({ behavior: "smooth", block: "center" });
+  row.classList.add("count-highlight");
+  window.setTimeout(() => row.classList.remove("count-highlight"), 1600);
+  input.focus();
+  byId("stock-count-message").textContent = `Ready to count ${item.product_name} (${item.sku}).`;
+  byId("stock-count-message").classList.remove("error");
+  event.currentTarget.value = "";
+});
+
+byId("submit-stock-count").addEventListener("click", async (event) => {
+  if (!state.activeStockCount) return;
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const count = await request(
+      `/api/stock-counts/${state.activeStockCount.id}/submit`,
+      { method: "POST" },
+    );
+    state.activeStockCount = count;
+    state.stockCounts = state.stockCounts.map(
+      (item) => item.id === count.id ? stockCountSummary(count) : item,
+    );
+    renderStockCounts();
+    toast(`Stock count #${count.id} submitted for review.`);
+  } catch (error) {
+    showFormError("stock-count-message", `Could not submit count: ${error.message}`);
+  } finally {
+    button.disabled = false;
+  }
 });
 
 document.addEventListener("click", (event) => {
