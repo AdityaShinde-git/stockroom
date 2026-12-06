@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 import unittest
@@ -12,6 +13,14 @@ from stockroom.store import (
 from thesagra.query.engine import RelationalEngine
 from thesagra.query.parser import parse
 from thesagra.storage.database import DatabaseFile
+from thesagra.storage.page import (
+    HEADER_SIZE,
+    PAGE_SIZE,
+    PAGE_KIND_DATA_CHAIN,
+    encode_data_payload,
+    encode_record,
+    decode_page,
+)
 
 
 class InventoryStoreTests(unittest.TestCase):
@@ -171,6 +180,100 @@ class InventoryStoreTests(unittest.TestCase):
             (50000, 32500),
         )
         self.assertEqual(self.store.reconcile_inventory(), [])
+
+    def test_purchase_receipt_succeeds_after_audit_table_spans_pages(self):
+        product = self.store.create_product("SOAP-2", "Dish soap", 8, 0)
+        supplier = self.store.create_supplier("Local soap supplier")
+        order = self.store.create_purchase_order(
+            supplier["id"],
+            [{"product_id": product["id"], "quantity": 1, "unit_cost": 3}],
+        )
+        audit_table = self.store.engine.catalog.get_table("audit_logs")
+        page_capacity = PAGE_SIZE - HEADER_SIZE
+        timestamp = "2026-01-01T00:00:00.000000+00:00"
+
+        def audit_rows():
+            return self.store._execute(
+                "SELECT * FROM audit_logs;"
+            ).rows
+
+        def next_id(rows):
+            return max((row[0] for row in rows), default=0) + 1
+
+        while True:
+            rows = audit_rows()
+            remaining_capacity = page_capacity - len(
+                encode_data_payload(rows)
+            )
+            filler_size = 4 + len(encode_record((
+                next_id(rows),
+                self.store.default_organization_id,
+                None,
+                "x",
+                "x",
+                None,
+                None,
+                None,
+                None,
+                None,
+                timestamp,
+            )))
+            if remaining_capacity < filler_size:
+                break
+            self.store.record_audit_event(
+                self.store.default_organization_id,
+                None,
+                "x",
+                "x",
+            )
+
+        rows = audit_rows()
+        receipt_number = f"{order['po_number']}-R01"
+        receipt_audit = (
+            next_id(rows),
+            self.store.default_organization_id,
+            None,
+            "purchase_order.received",
+            "purchase_order",
+            order["id"],
+            None,
+            json.dumps(
+                {
+                    "item_count": 1,
+                    "receipt_number": receipt_number,
+                    "status": "received",
+                },
+                sort_keys=True,
+            ),
+            None,
+            None,
+            timestamp,
+        )
+        remaining_capacity = page_capacity - len(encode_data_payload(rows))
+        self.assertLess(
+            remaining_capacity,
+            4 + len(encode_record(receipt_audit)),
+        )
+
+        received = self.store.receive_purchase_order(
+            order["id"],
+            [{"item_id": order["items"][0]["id"], "quantity": 1}],
+        )
+
+        self.assertEqual(received["status"], "received")
+        self.assertEqual(
+            self.store._execute(
+                "SELECT COUNT(*) FROM audit_logs;"
+            ).rows[0][0],
+            len(rows) + 1,
+        )
+        self.assertEqual(
+            decode_page(
+                self.store.engine.database._read_page(audit_table.page_id),
+                audit_table.page_id,
+            )[0],
+            PAGE_KIND_DATA_CHAIN,
+        )
 
     def test_receipt_cannot_exceed_ordered_quantity(self):
         product = self.store.create_product("OIL-1", "Olive oil", 12, 0)

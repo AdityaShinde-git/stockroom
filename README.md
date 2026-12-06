@@ -131,8 +131,10 @@ variables.
   category editing and safe deactivation from the category master.
 - Create supplier purchase orders, receive them partially or in full, and
   update inventory only when goods arrive.
-- Navigate purchase orders, suppliers, and new-order creation as separate
-  purchasing pages.
+- Manage suppliers from their own workspace page, independent of purchase
+  orders and order creation.
+- Navigate purchase orders and new-order creation as separate purchasing
+  pages.
 - Build multi-product purchase orders with supplier contact and delivery
   details, then download a PDF to share. Applicable taxes and delivery charges
   are not calculated in the purchase order document.
@@ -140,10 +142,15 @@ variables.
 - View product, stock, order, and sales totals.
 - Search products and orders, filter stock status, and export the visible
   product list to CSV.
+- Use the workspace on mobile screens and switch between light and dark
+  themes; the selected theme is saved on the device and applies to the
+  workspace.
 - Sign in with an owner account, switch workspaces, invite teammates, and
   manage basic roles and membership access.
 - Set invitation links to expire from 1 to 30 days after creation.
 - Use the browser UI or API endpoints documented at `/docs`.
+- Open the public product overview at `/landingpage`; it is a static,
+  dependency-free page separate from the signed-in workspace at `/`.
 
 ## Product direction
 

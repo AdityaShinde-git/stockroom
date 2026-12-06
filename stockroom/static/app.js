@@ -346,7 +346,7 @@ function renderStockCounts() {
         <td>${escapeHTML(count.warehouse_name)}</td>
         <td>${count.counted_item_count} / ${count.item_count}</td>
         <td>${count.discrepancy_count}</td>
-        <td><span class="status-pill ${statusClass}">${escapeHTML(count.status.replaceAll("_", " "))}</span></td>
+        <td><span class="status-pill ${statusClass}">${escapeHTML(count.status.replace(/_/g, " "))}</span></td>
         <td>${dateTimeLabel(count.started_at)}</td>
         <td><button class="text-button" type="button" data-open-stock-count="${count.id}">Open <span>→</span></button></td>
       </tr>`;
@@ -361,7 +361,7 @@ function renderStockCounts() {
 
   byId("stock-count-title").textContent = `Count #${count.id} · ${count.warehouse_name}`;
   byId("stock-count-description").textContent =
-    `${count.status.replaceAll("_", " ")} · Started ${dateTimeLabel(count.started_at)} · ${count.items.length} products in snapshot`;
+    `${count.status.replace(/_/g, " ")} · Started ${dateTimeLabel(count.started_at)} · ${count.items.length} products in snapshot`;
   byId("submit-stock-count").hidden = count.status !== "in_progress";
   byId("stock-count-items-body").innerHTML = count.items.length
     ? count.items.map((item) => {
@@ -490,12 +490,13 @@ function renderPurchasing() {
         <td>${escapeHTML(order.supplier_name)}</td>
         <td>${items}</td>
         <td>${dateLabel(order.expected_at)}</td>
-        <td><span class="status-pill ${order.status === "received" ? "status-in" : "status-low"}">${escapeHTML(order.status.replaceAll("_", " "))}</span></td>
+        <td><span class="status-pill ${order.status === "received" ? "status-in" : "status-low"}">${escapeHTML(order.status.replace(/_/g, " "))}</span></td>
         <td><div class="po-row-actions">${actions || "—"}</div></td>
       </tr>`;
     }).join("")
     : '<tr><td class="empty-cell" colspan="6">No purchase orders yet. <button class="text-button" type="button" data-purchasing-page-link="create">Create your first purchase order</button></td></tr>';
   byId("purchase-results").textContent = `Showing ${state.purchaseOrders.length} purchase orders`;
+  byId("nav-supplier-count").textContent = state.suppliers.filter((supplier) => supplier.is_active).length;
   byId("suppliers-body").innerHTML = state.suppliers.length
     ? state.suppliers.map((supplier) => `<tr>
       <td><strong>${escapeHTML(supplier.name)}</strong></td>
@@ -619,6 +620,7 @@ function applyRoleVisibility() {
   byId("product-supplier-panel").hidden = !canManagePurchasing;
   byId("start-stock-count").hidden = !["Owner", "Admin", "Manager", "Staff"].includes(role);
   document.querySelector('[data-view="team"]').hidden = !canManageTeam;
+  document.querySelector('[data-view="suppliers"]').hidden = !canManagePurchasing;
 }
 
 async function loadTeam() {
@@ -636,11 +638,14 @@ async function loadTeam() {
 async function loadOrganizations() {
   state.organizations = await request("/api/auth/organizations");
   const selector = byId("organization-switcher");
-  selector.innerHTML = state.organizations.map((organization) => (
+  const otherOrganizations = state.organizations
+    .filter((organization) => organization.id !== state.currentOrganization.id);
+  const options = otherOrganizations.map((organization) => (
     `<option value="${organization.id}">${escapeHTML(organization.name)}</option>`
   )).join("");
-  selector.value = String(state.currentOrganization.id);
-  selector.hidden = state.organizations.length < 2;
+  selector.innerHTML = `<option value="">Switch workspace…</option>${options}`;
+  selector.value = "";
+  selector.parentElement.hidden = state.organizations.length < 2;
   byId("workspace-name").textContent = state.currentOrganization.name;
   byId("workspace-role").textContent = `${state.currentRole} access`;
 }
@@ -731,6 +736,8 @@ function openProductDialog(product = null) {
   byId("product-dialog-title").textContent = product ? "Edit product" : "Add product";
   byId("save-product").textContent = product ? "Save changes" : "Save product";
   byId("initial-stock-field").hidden = Boolean(product);
+  form.elements.stock_quantity.disabled = Boolean(product);
+  form.elements.stock_quantity.required = !product;
   byId("product-dialog-hint").hidden = Boolean(product);
   if (product) {
     form.elements.name.value = product.name;
@@ -788,7 +795,7 @@ function changeView(name, filter = null) {
   document.querySelectorAll(".nav-link").forEach((element) => {
     element.classList.toggle("active", element.dataset.view === name && (!filter || element.dataset.filter === filter));
   });
-  const labels = { dashboard: "Overview", products: "Products", categories: "Categories", orders: "Orders", purchasing: "Purchasing", counts: "Stock counts", movements: "Stock history", team: "Team & access" };
+  const labels = { dashboard: "Overview", products: "Products", categories: "Categories", orders: "Orders", purchasing: "Purchasing", suppliers: "Suppliers", counts: "Stock counts", movements: "Stock history", team: "Team & access" };
   byId("current-section").textContent = labels[name] || "Overview";
   if (name === "purchasing") changePurchasingPage(state.purchasingPage, false);
   if (filter) {
@@ -799,12 +806,21 @@ function changeView(name, filter = null) {
     renderProducts();
   }
   if (name === "team") loadTeam().catch((error) => toast(`Could not load team members: ${error.message}`, true));
-  byId("sidebar").classList.remove("open");
+  setMobileNavigationOpen(false);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+function setMobileNavigationOpen(isOpen) {
+  byId("sidebar").classList.toggle("open", isOpen);
+  byId("mobile-menu").setAttribute("aria-expanded", String(isOpen));
+  byId("mobile-menu").setAttribute(
+    "aria-label",
+    isOpen ? "Close navigation" : "Open navigation",
+  );
+}
+
 function changePurchasingPage(name, resetCreated = true) {
-  const allowedPages = ["orders", "suppliers", "create"];
+  const allowedPages = ["orders", "create"];
   if (!allowedPages.includes(name)) return;
   const previousPage = state.purchasingPage;
   state.purchasingPage = name;
@@ -818,10 +834,6 @@ function changePurchasingPage(name, resetCreated = true) {
     orders: {
       title: "Purchase orders",
       description: "Plan replenishment, track supplier orders, and receive stock into inventory.",
-    },
-    suppliers: {
-      title: "Suppliers",
-      description: "Maintain supplier contacts and delivery details for your purchasing team.",
     },
     create: {
       title: "New purchase order",
@@ -972,13 +984,11 @@ document.querySelectorAll("[data-close-dialog]").forEach((button) => {
 });
 
 byId("mobile-menu").addEventListener("click", () => {
-  const sidebar = byId("sidebar");
-  const isOpen = sidebar.classList.toggle("open");
-  byId("mobile-menu").setAttribute("aria-expanded", String(isOpen));
+  const isOpen = !byId("sidebar").classList.contains("open");
+  setMobileNavigationOpen(isOpen);
 });
 byId("sidebar-backdrop").addEventListener("click", () => {
-  byId("sidebar").classList.remove("open");
-  byId("mobile-menu").setAttribute("aria-expanded", "false");
+  setMobileNavigationOpen(false);
 });
 document.querySelectorAll("[data-product-filter]").forEach((button) => {
   button.addEventListener("click", () => {
@@ -1003,13 +1013,6 @@ byId("global-search").addEventListener("input", (event) => {
   renderOrders();
   renderDashboard();
 });
-document.addEventListener("keydown", (event) => {
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-    event.preventDefault();
-    byId("global-search").focus();
-  }
-});
-
 byId("category-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -1172,7 +1175,11 @@ byId("product-form").addEventListener("submit", async (event) => {
     });
     byId("product-dialog").close();
     toast(id ? "Product details updated." : "Product added to your catalog.");
-    await refresh();
+    try {
+      await refresh();
+    } catch (error) {
+      toast(`Product saved, but the catalog could not refresh: ${error.message}`, true);
+    }
   } catch (error) {
     showFormError("product-message", error.message);
   } finally {
@@ -1450,7 +1457,7 @@ byId("export-products").addEventListener("click", () => {
   link.href = url;
   link.download = "stockroom-products.csv";
   link.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
 byId("today-label").textContent = new Intl.DateTimeFormat(undefined, {
@@ -1458,7 +1465,6 @@ byId("today-label").textContent = new Intl.DateTimeFormat(undefined, {
   month: "short",
   day: "numeric",
 }).format(new Date());
-if (/Mac|iPhone|iPad/.test(navigator.platform)) byId("search-shortcut").textContent = "⌘ K";
 
 byId("login-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -1526,10 +1532,10 @@ async function signOut() {
 }
 
 byId("logout-button").addEventListener("click", signOut);
-byId("topbar-logout").addEventListener("click", signOut);
 
 byId("organization-switcher").addEventListener("change", async (event) => {
-  const organizationId = Number(event.currentTarget.value);
+  const selector = event.currentTarget;
+  const organizationId = Number(selector.value);
   if (!organizationId || organizationId === state.currentOrganization.id) return;
   try {
     await request("/api/auth/switch-organization", {
@@ -1539,7 +1545,7 @@ byId("organization-switcher").addEventListener("change", async (event) => {
     await initializeApp();
   } catch (error) {
     toast(`Could not switch workspace: ${error.message}`, true);
-    event.currentTarget.value = String(state.currentOrganization.id);
+    selector.value = "";
   }
 });
 

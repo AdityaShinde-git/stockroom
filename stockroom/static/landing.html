@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e9e3d6">
+  <meta name="description" content="A considered inventory workspace for products, suppliers, purchasing, and stock counts.">
+  <title>Stockroom — A steadier view of your inventory</title>
+  <link rel="stylesheet" href="/static/landing.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="wordmark" href="/landingpage" aria-label="Stockroom home">
+      <span class="wordmark-mark" aria-hidden="true">s</span>
+      <span>stockroom<span class="wordmark-period">.</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="#story">Why Stockroom</a>
+      <a href="#system">The system</a>
+    </nav>
+    <a class="header-link" href="/">Enter workspace <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-rule"></span> BUILT FOR THE MOMENT THE NUMBER DOESN’T MATCH</p>
+        <h1 id="hero-title">When the shelf and the record disagree, work slows down.</h1>
+        <p class="hero-description">A purchase order goes out. Boxes arrive. Someone counts the shelf. When each moment lives in a different place, the stock number stops being useful. Stockroom connects the work that changes it.</p>
+        <div class="hero-actions">
+          <a class="button button-dark" href="/">Enter your stockroom <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="#story">See the problem we solve <span aria-hidden="true">↓</span></a>
+        </div>
+        <p class="hero-note">A shared record for products, suppliers, orders, and counts.</p>
+      </div>
+
+      <figure class="shelf-study">
+        <svg class="shelf-illustration" viewBox="0 0 720 650" role="img" aria-labelledby="shelf-title shelf-desc">
+          <title id="shelf-title">A study of the working shelf</title>
+          <desc id="shelf-desc">Quietly illustrated stock on shelves, with a product note and a receiving ledger.</desc>
+          <defs>
+            <linearGradient id="study-paper" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0" stop-color="#f0eadc"/>
+              <stop offset="1" stop-color="#d8cfbb"/>
+            </linearGradient>
+            <linearGradient id="box-shade" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0" stop-color="#bd9165"/>
+              <stop offset="1" stop-color="#8b6449"/>
+            </linearGradient>
+            <pattern id="paper-lines" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <path d="M0 0V9" stroke="#304232" stroke-opacity=".055"/>
+            </pattern>
+          </defs>
+          <rect width="720" height="650" fill="url(#study-paper)"/>
+          <rect width="720" height="650" fill="url(#paper-lines)"/>
+          <circle cx="548" cy="142" r="95" fill="#c7a77b" opacity=".58"/>
+          <path d="M0 500C106 454 192 473 294 449c113-27 228-26 426 14v187H0Z" fill="#bbc0a5" opacity=".65"/>
+          <path d="M76 104h498M76 103v416m498-416v416M76 256h498M76 416h498M76 519h498" fill="none" stroke="#455143" stroke-width="5"/>
+          <path d="M64 254h522M64 414h522M64 517h522" fill="none" stroke="#26362c" stroke-width="8"/>
+          <path d="M82 112h10v401H82m480-401h10v401h-10" fill="#68725d"/>
+          <g class="shelf-object">
+            <path d="M125 165h115v87H125z" fill="#d0b38c" stroke="#785f46" stroke-width="2"/>
+            <path d="M125 165l22-18h115l-22 18m0 0v87" fill="#e1c7a0" stroke="#785f46" stroke-width="2"/>
+            <path d="M163 191h41v25h-41z" fill="#f1e8d6" stroke="#927858"/>
+            <path d="M170 199h25m-25 7h17" stroke="#806c50"/>
+            <path d="M285 177h91v76h-91z" fill="#73806a" stroke="#43513f" stroke-width="2"/>
+            <path d="M285 177l20-15h91l-20 15m0 0v76" fill="#87947b" stroke="#43513f" stroke-width="2"/>
+            <path d="M310 196h42v22h-42z" fill="#d9d9c8"/>
+            <path d="M319 203h24m-24 7h15" stroke="#5b6955"/>
+            <path d="M414 153h84v99h-84z" fill="url(#box-shade)" stroke="#6b4e39" stroke-width="2"/>
+            <path d="M414 153l19-16h84l-19 16m0 0v99" fill="#c29a70" stroke="#6b4e39" stroke-width="2"/>
+            <path d="M437 179h38v27h-38z" fill="#efe7d6"/>
+            <path d="M444 188h23m-23 7h17" stroke="#81674d"/>
+          </g>
+          <g class="shelf-object">
+            <path d="M127 320h62v90h-62z" fill="#a2a27e" stroke="#59634d" stroke-width="2"/>
+            <path d="M137 320c1-15 10-19 21-19s20 4 21 19" fill="none" stroke="#59634d" stroke-width="2"/>
+            <path d="M142 339h32v39h-32z" fill="#e9e2d2"/>
+            <path d="M148 348h20m-20 7h13" stroke="#6e745c"/>
+            <path d="M221 338c0-22 10-31 24-31s24 9 24 31v72h-48z" fill="#b87052" stroke="#744d3c" stroke-width="2"/>
+            <path d="M232 338h26v29h-26z" fill="#eadfce"/>
+            <path d="M239 347h13m-13 7h10" stroke="#805645"/>
+            <path d="M300 315h113v95H300z" fill="#d3c29e" stroke="#806f55" stroke-width="2"/>
+            <path d="M300 315l18-15h113l-18 15m0 0v95" fill="#e3d4b8" stroke="#806f55" stroke-width="2"/>
+            <path d="M335 346h44v30h-44z" fill="#f1ebdc" stroke="#a99a7c"/>
+            <path d="M343 355h27m-27 8h19" stroke="#83765d"/>
+            <path d="M456 328h75v82h-75z" fill="#69775f" stroke="#43513f" stroke-width="2"/>
+            <path d="M469 328c0-18 9-27 24-27s24 9 24 27" fill="none" stroke="#43513f" stroke-width="2"/>
+            <path d="M469 350h49v24h-49z" fill="#e6e3d3"/>
+            <path d="M477 359h30m-30 7h18" stroke="#5e6b56"/>
+          </g>
+          <path d="M132 278v-16m176 20v-18m192 18v-18" stroke="#9c694b" stroke-width="2"/>
+          <circle cx="132" cy="278" r="4" fill="#9c694b"/>
+          <circle cx="308" cy="278" r="4" fill="#9c694b"/>
+          <circle cx="500" cy="278" r="4" fill="#9c694b"/>
+          <g transform="translate(432 449) rotate(-5)">
+            <rect x="0" y="0" width="211" height="139" fill="#f7f2e7" stroke="#706c5c" stroke-width="1.5"/>
+            <path d="M0 25h211M20 50h168M20 75h168M20 100h168M20 124h168" stroke="#d4cdbd"/>
+            <text x="17" y="18" fill="#485441" font-size="9" font-family="Arial, sans-serif" letter-spacing="1.5">RECEIVING NOTE / 08:42</text>
+            <text x="20" y="66" fill="#343a30" font-size="11" font-family="Georgia, serif">Stoneware cup</text>
+            <text x="159" y="66" fill="#8a6546" font-size="10" font-family="Arial, sans-serif">+12</text>
+            <text x="20" y="91" fill="#343a30" font-size="11" font-family="Georgia, serif">Canvas tote</text>
+            <text x="159" y="91" fill="#8a6546" font-size="10" font-family="Arial, sans-serif">+08</text>
+            <path d="M19 113h9l4 4 8-10" fill="none" stroke="#657458" stroke-width="2"/>
+            <text x="47" y="117" fill="#6d7565" font-size="8" font-family="Arial, sans-serif" letter-spacing="1">ORDER RECEIVED</text>
+          </g>
+          <path d="M590 181h51m-51 8h30" stroke="#9a6849" stroke-width="1"/>
+          <text x="590" y="169" fill="#715d48" font-size="9" font-family="Arial, sans-serif" letter-spacing="1.4">THE WORKING SHELF</text>
+          <text x="79" y="566" fill="#59614f" font-size="9" font-family="Arial, sans-serif" letter-spacing="1.6">PRODUCT / PURCHASE / COUNT</text>
+          <text x="79" y="582" fill="#8d7a60" font-size="8" font-family="Arial, sans-serif" letter-spacing="1.2">AN INVENTORY, KEPT IN MOTION</text>
+        </svg>
+        <figcaption><span>STUDY 01</span> The everyday work, kept in view.</figcaption>
+      </figure>
+      <span class="hero-index" aria-hidden="true">STOCKROOM / EST. FOR THE EVERYDAY</span>
+    </section>
+
+    <section class="story-section" id="story">
+      <p class="eyebrow"><span class="eyebrow-rule"></span> WHY STOCKROOM EXISTS</p>
+      <div class="story-grid">
+        <h2>The problem is the gap between the shelf and the record.</h2>
+        <div class="story-copy">
+          <p>A delivery can be on the shelf before anyone updates the spreadsheet. A count can reveal a shortfall while the old number still drives the next order. The work is split across messages, files, and memory.</p>
+          <p>That uncertainty costs time: people double-check, reorder too early, or discover too late that an item is gone. Stockroom exists to give each stock-changing moment a clear place and a record that follows it.</p>
+        </div>
+      </div>
+      <div class="drift-diagram" role="img" aria-label="Illustrative example: the shelf has 14 units while an out-of-date record says 18, leaving a four-unit gap.">
+        <div class="drift-side drift-shelf">
+          <span class="drift-label">ON THE SHELF</span>
+          <span class="drift-quantity">14</span>
+          <span class="drift-caption">counted just now</span>
+          <span class="drift-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        </div>
+        <div class="drift-gap">
+          <span class="gap-mark" aria-hidden="true">−4</span>
+          <span>THE RECORD HASN’T CAUGHT UP</span>
+        </div>
+        <div class="drift-side drift-record">
+          <span class="drift-label">IN THE OLD FILE</span>
+          <span class="drift-quantity">18</span>
+          <span class="drift-caption">last saved quantity</span>
+          <span class="drift-record-lines" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
+        <p class="drift-footnote">A small, illustrative stock discrepancy—not live workspace data.</p>
+      </div>
+    </section>
+
+    <section class="system-section" id="system" aria-labelledby="system-title">
+      <div class="system-intro">
+        <p class="eyebrow"><span class="eyebrow-rule"></span> WHAT HAPPENS UNDER THE WORKFLOW</p>
+        <h2 id="system-title">Stockroom is the work surface.<br><em>THESAGRA keeps the record.</em></h2>
+        <p>When a teammate records an order, receives goods, or completes a count, Stockroom writes the change through its THESAGRA-backed data layer. The same saved inventory records power the next view—rather than a second, disconnected copy.</p>
+      </div>
+
+      <div class="system-diagram" role="group" aria-label="Shop-floor work flows through Stockroom into the THESAGRA relational database, then returns as current stock and history.">
+        <article class="system-node system-floor">
+          <span class="system-node-index">01 / THE SHOP FLOOR</span>
+          <svg class="system-icon floor-icon" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M8 53h48M13 51V24h38v27M10 24l5-13h34l5 13M21 24v27m11-27v27m11-27v27M19 11l-2 13m13-13v13m13-13 2 13" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M22 17h20M24 33h5m8 0h5M24 42h5m8 0h5" fill="none" stroke="currentColor" stroke-width="2"/>
+          </svg>
+          <h3>Something changes</h3>
+          <p>A purchase order is placed. A delivery is received. A person counts what is actually there.</p>
+          <span class="system-source">REAL WORK, ENTERED BY YOUR TEAM</span>
+        </article>
+
+        <div class="system-connector" aria-hidden="true"><span>record the event</span><i></i></div>
+
+        <article class="system-node system-workspace">
+          <span class="system-node-index">02 / STOCKROOM</span>
+          <div class="system-wordmark"><span>s</span>stockroom.</div>
+          <h3>One connected workflow</h3>
+          <div class="system-modules">
+            <span>Product catalog</span><span>Supplier directory</span>
+            <span>Purchase orders</span><span>Stock counts</span>
+            <span class="module-wide">Adjustments &amp; movement history</span>
+          </div>
+          <span class="system-source">THE OPERATIONAL WORKSPACE</span>
+        </article>
+
+        <div class="system-connector" aria-hidden="true"><span>save consistently</span><i></i></div>
+
+        <article class="system-node system-database">
+          <span class="system-node-index">03 / THESAGRA</span>
+          <svg class="system-icon database-icon" viewBox="0 0 64 64" aria-hidden="true">
+            <ellipse cx="32" cy="14" rx="22" ry="8" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M10 14v36c0 5 10 9 22 9s22-4 22-9V14M10 26c0 5 10 9 22 9s22-4 22-9M10 38c0 5 10 9 22 9s22-4 22-9" fill="none" stroke="currentColor" stroke-width="2"/>
+          </svg>
+          <h3>Relational persistence</h3>
+          <p>Products, orders, stock movements, and count records are saved by the database layer.</p>
+          <span class="system-source">LOCAL FILE OR CONFIGURED SERVER</span>
+        </article>
+      </div>
+
+      <div class="system-return">
+        <span class="return-rule" aria-hidden="true"></span>
+        <p><strong>Back to the team:</strong> current on-hand stock, what needs attention, and a traceable history of how it changed.</p>
+        <span class="return-loop" aria-hidden="true">↶</span>
+      </div>
+      <p class="system-stack">FastAPI application <span>·</span> THESAGRA relational persistence <span>·</span> no separate shadow spreadsheet</p>
+    </section>
+
+    <section class="workflow-section" id="workflows">
+      <div class="section-heading">
+        <p class="eyebrow"><span class="eyebrow-rule"></span> THE PRACTICE OF GOOD STOCK</p>
+        <h2>Each detail has its place.<br><em>Each step has a reason.</em></h2>
+      </div>
+
+      <article class="chapter">
+        <div class="chapter-art art-catalog">
+          <span class="art-label">01 / THE CATALOG</span>
+          <div class="catalog-sheet">
+            <div class="sheet-heading"><span>PRODUCT REGISTER</span><span>PAGE 01</span></div>
+            <div class="catalog-item">
+              <span class="item-swatch swatch-clay"></span>
+              <span><strong>Stoneware cup</strong><small>KIT-118 · TABLEWARE</small></span>
+              <span class="item-level">06 <small>ON HAND</small></span>
+            </div>
+            <div class="catalog-item">
+              <span class="item-swatch swatch-olive"></span>
+              <span><strong>Canvas tote</strong><small>SUP-042 · ACCESSORIES</small></span>
+              <span class="item-level">18 <small>ON HAND</small></span>
+            </div>
+            <div class="sheet-foot"><span>BARCODE / COST / REORDER POINT</span><span>↗</span></div>
+          </div>
+          <span class="art-note">A useful record starts<br>with the item itself.</span>
+        </div>
+        <div class="chapter-copy">
+          <span class="chapter-number">01</span>
+          <p class="chapter-kicker">PRODUCTS, WITH CONTEXT</p>
+          <h3>Start with a record you trust.</h3>
+          <p>Keep names, SKUs, barcodes, categories, costs, and reorder points together. The catalog stays useful as the shelves—and the business—change.</p>
+          <ul class="detail-list"><li>Find and update products quickly</li><li>Keep categories and stock levels connected</li></ul>
+        </div>
+      </article>
+
+      <article class="chapter chapter-reverse">
+        <div class="chapter-art art-supplier">
+          <span class="art-label">02 / THE RELATIONSHIP</span>
+          <div class="supplier-paper">
+            <span class="paper-stamp">SUPPLIER FILE</span>
+            <p class="paper-name">North Coast<br>Supply Co.</p>
+            <span class="paper-rule"></span>
+            <span class="paper-meta">CONTACT / ORDER TERMS / LEAD TIME</span>
+            <div class="order-slip">
+              <span>RESTOCK ORDER <b>PO—024</b></span>
+              <span>Stoneware cup <b>12</b></span>
+              <span>Canvas tote <b>08</b></span>
+              <span class="slip-total">EXPECTED ARRIVAL <b>THU, 14</b></span>
+            </div>
+          </div>
+          <span class="art-note">Supplier details,<br>not buried in a purchase.</span>
+        </div>
+        <div class="chapter-copy">
+          <span class="chapter-number">02</span>
+          <p class="chapter-kicker">SUPPLIERS, ON THEIR OWN</p>
+          <h3>Give every relationship its own place.</h3>
+          <p>Keep supplier contacts and product links in a dedicated directory. When it is time to buy, create a purchase order with the right supplier already in context.</p>
+          <ul class="detail-list"><li>Supplier records stay independent</li><li>Receive orders and record stock as it arrives</li></ul>
+        </div>
+      </article>
+
+      <article class="chapter">
+        <div class="chapter-art art-count">
+          <span class="art-label">03 / THE CHECK</span>
+          <div class="count-page">
+            <div class="count-heading"><span>STOCK COUNT</span><b>BACK ROOM / 09:16</b></div>
+            <div class="count-row"><span class="count-check">✓</span><span>Stoneware cup</span><span>Expected <b>18</b></span><span>Found <b>17</b></span></div>
+            <div class="count-row"><span class="count-check">✓</span><span>Canvas tote</span><span>Expected <b>26</b></span><span>Found <b>26</b></span></div>
+            <div class="count-row"><span class="count-check count-open"></span><span>Daily journal</span><span>Expected <b>10</b></span><span>Found <b>—</b></span></div>
+            <div class="count-foot"><span>2 OF 3 ITEMS COUNTED</span><span>REVIEW VARIANCE ↗</span></div>
+          </div>
+          <span class="art-note">A count is a moment<br>worth remembering.</span>
+        </div>
+        <div class="chapter-copy">
+          <span class="chapter-number">03</span>
+          <p class="chapter-kicker">COUNTS, WITH A CLEAR BASIS</p>
+          <h3>See what changed. Keep the history.</h3>
+          <p>Begin with expected stock, record what is on the shelf, and review any difference before it is applied. Every adjustment has a reason and a record.</p>
+          <ul class="detail-list"><li>Count against a saved stock snapshot</li><li>Review variances and follow stock history</li></ul>
+        </div>
+      </article>
+    </section>
+
+    <section class="closing-section">
+      <div class="closing-copy">
+        <p class="eyebrow"><span class="eyebrow-rule"></span> A CLEARER WAY THROUGH THE DAY</p>
+        <h2>Bring the shelf<br>back into <em>focus.</em></h2>
+        <p>Start with what you have. Keep the next step close.</p>
+      </div>
+      <a class="button button-light" href="/">Open Stockroom <span aria-hidden="true">↗</span></a>
+      <span class="closing-mark" aria-hidden="true">s.</span>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="wordmark" href="/landingpage"><span class="wordmark-mark" aria-hidden="true">s</span><span>stockroom<span class="wordmark-period">.</span></span></a>
+    <span>Thoughtful inventory, in good order.</span>
+    <a href="/">Workspace sign in <span aria-hidden="true">↗</span></a>
+  </footer>
+</body>
+</html>

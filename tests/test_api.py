@@ -45,6 +45,26 @@ class InventoryAPITests(unittest.TestCase):
             headers.setdefault("X-CSRF-Token", csrf_token)
         return client.request(method, path, headers=headers, **kwargs)
 
+    def test_public_landing_page_is_separate_from_workspace(self):
+        response = self.client.get("/landingpage")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("text/html", response.headers["content-type"])
+        self.assertIn('href="/static/landing.css"', response.text)
+        self.assertNotIn('src="/static/theme.js"', response.text)
+        self.assertNotIn("data-theme-toggle", response.text)
+        self.assertIn(
+            "When the shelf and the record disagree",
+            response.text,
+        )
+        self.assertNotIn("https://", response.text)
+        self.assertEqual(self.client.get("/static/landing.css").status_code, 200)
+        self.assertEqual(self.client.get("/static/theme.js").status_code, 200)
+
+        workspace = self.client.get("/")
+        self.assertEqual(workspace.status_code, 200)
+        self.assertIn('data-view="suppliers"', workspace.text)
+        self.assertIn('id="view-suppliers"', workspace.text)
+
     def tearDown(self):
         self.client_context.__exit__(None, None, None)
         self.directory.cleanup()
@@ -147,6 +167,14 @@ class InventoryAPITests(unittest.TestCase):
         )
         self.assertEqual(updated.status_code, 200)
         self.assertEqual(updated.json()["name"], "Classic fountain pen")
+        persisted = next(
+            item
+            for item in self.api_request("GET", "/api/products").json()
+            if item["id"] == product_id
+        )
+        self.assertEqual(persisted["name"], "Classic fountain pen")
+        self.assertEqual(persisted["unit_price"], 35)
+        self.assertEqual(persisted["stock_quantity"], 5)
 
         adjusted = self.api_request(
             "POST",

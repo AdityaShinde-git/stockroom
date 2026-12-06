@@ -267,6 +267,38 @@ standout workflow, not a generic CRUD app or an unearned production claim:
 Use that description only after the workflow and pilot measures support it.
 Until then, describe it as a prototype and report the actual tested scope.
 
+## Immediate UX and portfolio objectives
+
+The near-term objective is to make the existing inventory workflows feel like
+one deliberate, dependable product—not to imply that the unreleased
+discrepancy-resolution workflow or SaaS pilot is already complete.
+
+1. Give the public product story a distinct entry point at `/landingpage`.
+   Keep it lightweight, responsive, accessible, and independent of external
+   fonts, images, and JavaScript frameworks.
+2. Make daily operations easy to navigate: give suppliers an independent
+   workspace destination, make workspace switching legible, keep sign-out
+   unambiguous, and remove distracting keyboard shortcuts that are not
+   discoverable or necessary.
+3. Make catalog edits trustworthy: distinguish a failed save from a refresh
+   failure, and verify that edited details persist after reloading the
+   workspace.
+4. Improve the existing UI's hierarchy, phone-sized layouts, and light/dark
+   themes without replacing the current frontend stack or disrupting
+   established operational flows.
+5. Add focused regression checks for public routing, product edits, supplier
+   management, purchasing/receiving, workspace isolation, and stock-count
+   invariants. Check the public page at desktop and narrow viewport widths.
+6. Continue the count-to-resolution phases above only after customer
+   discovery. Any resume statement must name the implemented and tested
+   scope; report measured pilot outcomes only after running the pilot.
+
+**Exit gate:** the marketing page loads without third-party assets, product
+edits remain visible after reload, supplier management is reachable without
+entering Purchasing, and the operational regression suite passes. This is a
+product-quality gate, not evidence of customer validation or production
+readiness.
+
 ## First next actions
 
 1. Recruit interviewees and run discovery before adding more features.

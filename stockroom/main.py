@@ -437,6 +437,10 @@ def create_app(database_path=None, bootstrap_token=None):
     def home():
         return FileResponse(STATIC_DIR / "index.html")
 
+    @app.get("/landingpage", include_in_schema=False)
+    def landing_page():
+        return FileResponse(STATIC_DIR / "landing.html")
+
     @app.get("/api/auth/bootstrap-status")
     def bootstrap_status(request: Request):
         setup_required = not request.app.state.store.has_registered_users()

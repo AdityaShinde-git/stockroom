@@ -1,10 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#172720">
+  <meta name="description" content="Stockroom keeps your products, purchasing, and stock counts in one clear workspace.">
   <title>Stockroom | Inventory workspace</title>
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("stockroom-theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.setAttribute("data-theme", savedTheme);
+      } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    } catch (error) {
+      console.warn("Stockroom could not read the saved theme preference.", error);
+    }
+  </script>
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
@@ -62,9 +75,9 @@
         <span class="brand-mark">s</span><span class="brand-name">stockroom<span class="brand-period">.</span></span>
       </a>
       <div class="workspace-switcher">
-        <span class="workspace-icon">W</span>
+        <span class="workspace-icon" aria-hidden="true">W</span>
         <span class="workspace-copy"><strong id="workspace-name">My workspace</strong><small id="workspace-role">Workspace</small></span>
-        <select id="organization-switcher" aria-label="Switch workspace"></select>
+        <label class="workspace-picker"><span class="visually-hidden">Switch workspace</span><select id="organization-switcher" aria-label="Switch workspace"></select></label>
       </div>
       <nav class="side-nav" aria-label="Main navigation">
         <p class="nav-label">WORKSPACE</p>
@@ -72,6 +85,7 @@
         <button class="nav-link" data-view="products"><span class="nav-icon">▦</span>Products<span class="nav-count" id="nav-product-count">0</span></button>
         <button class="nav-link" data-view="orders"><span class="nav-icon">▤</span>Orders<span class="nav-count" id="nav-order-count">0</span></button>
         <button class="nav-link" data-view="purchasing"><span class="nav-icon">⇄</span>Purchasing<span class="nav-count" id="nav-purchase-count">0</span></button>
+        <button class="nav-link" data-view="suppliers"><span class="nav-icon">⌂</span>Suppliers<span class="nav-count" id="nav-supplier-count">0</span></button>
         <button class="nav-link" data-view="counts"><span class="nav-icon">✓</span>Stock counts<span class="nav-count" id="nav-counts-count">0</span></button>
         <button class="nav-link" data-view="movements"><span class="nav-icon">↕</span>Stock history</button>
         <p class="nav-label nav-label-spaced">MANAGE</p>
@@ -81,7 +95,7 @@
       </nav>
       <div class="sidebar-bottom">
         <div class="db-status"><span class="status-dot"></span><span><strong>THESAGRA connected</strong><small>Inventory database</small></span></div>
-        <div class="profile-row"><span class="profile-avatar" id="profile-avatar">S</span><span><strong id="profile-name">Workspace member</strong><small id="profile-role">Member</small></span><button class="profile-logout" id="logout-button" type="button" title="Sign out" aria-label="Sign out">↪</button></div>
+        <div class="profile-row"><span class="profile-avatar" id="profile-avatar">S</span><span class="profile-copy"><strong id="profile-name">Workspace member</strong><small id="profile-role">Member</small></span><button class="profile-logout" id="logout-button" type="button">Sign out</button></div>
       </div>
     </aside>
     <button class="sidebar-backdrop" id="sidebar-backdrop" type="button" aria-label="Close navigation"></button>
@@ -91,11 +105,10 @@
         <button class="mobile-menu" id="mobile-menu" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
         <div class="breadcrumbs"><span>Stockroom</span><span class="crumb-separator">/</span><strong id="current-section">Overview</strong></div>
         <div class="topbar-actions">
-          <label class="global-search"><span aria-hidden="true">⌕</span><input id="global-search" type="search" placeholder="Search products or orders" autocomplete="off"><kbd id="search-shortcut">Ctrl K</kbd></label>
+          <label class="global-search"><span aria-hidden="true">⌕</span><input id="global-search" type="search" aria-label="Search products and orders" placeholder="Search products or orders" autocomplete="off"></label>
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><span class="theme-toggle-icon" data-theme-icon aria-hidden="true">◐</span><span class="theme-toggle-text" data-theme-label>Dark mode</span></button>
           <span class="topbar-divider"></span>
           <span class="today-label" id="today-label"></span>
-          <span class="top-avatar">S</span>
-          <button class="topbar-logout" id="topbar-logout" type="button" title="Sign out" aria-label="Sign out">↪</button>
         </div>
       </header>
 
@@ -204,31 +217,12 @@
           </div>
           <nav class="purchasing-subnav" aria-label="Purchasing pages">
             <button class="purchasing-tab active" type="button" data-purchasing-page-link="orders">Purchase orders<span id="purchasing-orders-count">0</span></button>
-            <button class="purchasing-tab" type="button" data-purchasing-page-link="suppliers">Suppliers<span id="purchasing-suppliers-count">0</span></button>
           </nav>
           <div class="purchasing-page" id="purchasing-page-orders">
             <section class="panel data-panel">
               <div class="panel-heading"><div><h2>All purchase orders</h2><p class="panel-description">Download supplier-ready PDFs or receive all or part of an open order.</p></div></div>
               <div class="table-wrap"><table><thead><tr><th>ORDER</th><th>SUPPLIER</th><th>ITEMS</th><th>EXPECTED</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody id="purchase-orders-body"></tbody></table></div>
               <div class="table-footer"><span id="purchase-results">Showing 0 purchase orders</span></div>
-            </section>
-          </div>
-          <div class="purchasing-page" id="purchasing-page-suppliers" hidden>
-            <section class="panel order-create-panel">
-              <div class="panel-heading"><div><div class="panel-title-row"><span class="heading-icon icon-blue">＋</span><h2>Add a supplier</h2></div><p class="panel-description">Save supplier contact and address details for future orders.</p></div></div>
-              <form id="supplier-form" class="supplier-form">
-                <label>Supplier name<input name="name" required maxlength="160" placeholder="Supplier name"></label>
-                <label>Contact name<input name="contact_name" maxlength="120" placeholder="Purchasing contact"></label>
-                <label>Contact email<input name="email" type="email" maxlength="254" placeholder="orders@example.com"></label>
-                <label>Phone<input name="phone" maxlength="40" placeholder="Phone number"></label>
-                <label class="supplier-address-field">Address<textarea name="address" maxlength="500" rows="2" placeholder="Supplier address"></textarea></label>
-                <button class="button button-primary" type="submit">Add supplier <span>→</span></button>
-              </form>
-              <p class="form-message" id="supplier-message" role="status"></p>
-            </section>
-            <section class="panel data-panel">
-              <div class="panel-heading"><div><h2>Supplier directory</h2><p class="panel-description">Supplier contact records available to this workspace.</p></div></div>
-              <div class="table-wrap"><table><thead><tr><th>SUPPLIER</th><th>EMAIL</th><th>PHONE</th><th>STATUS</th></tr></thead><tbody id="suppliers-body"></tbody></table></div>
             </section>
           </div>
           <div class="purchasing-page" id="purchasing-page-create" hidden>
@@ -258,6 +252,31 @@
                 <div><strong id="purchase-created-number"></strong><p>Purchase order created. Download the PDF to share with your supplier.</p></div>
                 <div class="purchase-created-actions"><a class="button button-secondary" id="purchase-created-download" href="#" download>Download PDF <span>↓</span></a><button class="button button-primary" type="button" data-purchasing-page-link="orders">View purchase orders</button></div>
               </div>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="view-suppliers">
+          <div class="page-heading">
+            <div><p class="eyebrow">PARTNER DIRECTORY</p><h1>Suppliers</h1><p class="page-description">Keep supplier contacts organized, ready for your next purchase order.</p></div>
+            <span class="supplier-page-count"><strong id="purchasing-suppliers-count">0</strong><span>active suppliers</span></span>
+          </div>
+          <div class="purchasing-page" id="purchasing-page-suppliers">
+            <section class="panel order-create-panel">
+              <div class="panel-heading"><div><div class="panel-title-row"><span class="heading-icon icon-blue">＋</span><h2>Add a supplier</h2></div><p class="panel-description">Save supplier contact and address details for future orders.</p></div></div>
+              <form id="supplier-form" class="supplier-form">
+                <label>Supplier name<input name="name" required maxlength="160" placeholder="Supplier name"></label>
+                <label>Contact name<input name="contact_name" maxlength="120" placeholder="Purchasing contact"></label>
+                <label>Contact email<input name="email" type="email" maxlength="254" placeholder="orders@example.com"></label>
+                <label>Phone<input name="phone" maxlength="40" placeholder="Phone number"></label>
+                <label class="supplier-address-field">Address<textarea name="address" maxlength="500" rows="2" placeholder="Supplier address"></textarea></label>
+                <button class="button button-primary" type="submit">Add supplier <span>→</span></button>
+              </form>
+              <p class="form-message" id="supplier-message" role="status"></p>
+            </section>
+            <section class="panel data-panel">
+              <div class="panel-heading"><div><h2>Supplier directory</h2><p class="panel-description">Supplier contact records available to this workspace.</p></div></div>
+              <div class="table-wrap"><table><thead><tr><th>SUPPLIER</th><th>EMAIL</th><th>PHONE</th><th>STATUS</th></tr></thead><tbody id="suppliers-body"></tbody></table></div>
             </section>
           </div>
         </section>
@@ -400,6 +419,7 @@
     </form>
   </dialog>
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
+  <script src="/static/theme.js" defer></script>
   <script src="/static/app.js" defer></script>
 </body>
 </html>
