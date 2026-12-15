@@ -213,6 +213,8 @@ To explicitly run the local migration, first stop Stockroom, then run:
 python -m stockroom.migrate --database .\stockroom.db
 ```
 
+
+
 The command creates a timestamped backup directory beside the database,
 including its THESAGRA WAL when present, before opening the database. Keep the
 backup until you have verified the migrated records. Startup also applies the
