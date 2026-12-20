@@ -49,15 +49,33 @@ class InventoryAPITests(unittest.TestCase):
         response = self.client.get("/landingpage")
         self.assertEqual(response.status_code, 200)
         self.assertIn("text/html", response.headers["content-type"])
-        self.assertIn('href="/static/landing.css"', response.text)
+        self.assertIn('href="/static/landing.css?v=26"', response.text)
+        self.assertIn('src="/static/landing.js?v=19"', response.text)
         self.assertNotIn('src="/static/theme.js"', response.text)
         self.assertNotIn("data-theme-toggle", response.text)
-        self.assertIn(
-            "When the shelf and the record disagree",
-            response.text,
-        )
-        self.assertNotIn("https://", response.text)
+        self.assertIn("The record says four.", response.text)
+        self.assertIn("The shelf says three.", response.text)
+        self.assertIn("Stockroom keeps an item's SKU", response.text)
+        self.assertIn("The count finds it.", response.text)
+        self.assertIn("Fifteen on hand.", response.text)
+        self.assertIn('id="payoff-title"', response.text)
+        self.assertIn('class="ledger-easter-egg"', response.text)
+        self.assertIn('class="footer-cta" href="/"', response.text)
+        self.assertNotIn("page-progress", response.text)
+        self.assertNotIn("Pause footage", response.text)
+        self.assertIn('href="https://mixkit.co/license/#videoFree"', response.text)
+        self.assertNotIn('src="https://', response.text)
         self.assertEqual(self.client.get("/static/landing.css").status_code, 200)
+        self.assertEqual(self.client.get("/static/landing.js").status_code, 200)
+        self.assertEqual(
+            self.client.get("/static/media/demo-stock-count.png").status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.get("/static/media/demo-overview.png").status_code,
+            200,
+        )
+        self.assertEqual(self.client.head("/static/media/pottery-wheel.mp4").status_code, 200)
         self.assertEqual(self.client.get("/static/theme.js").status_code, 200)
 
         workspace = self.client.get("/")
