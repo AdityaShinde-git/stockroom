@@ -89,6 +89,23 @@ Run the tests from the repository root:
 python -m pytest
 ```
 
+## Add demo inventory
+
+To add clearly labeled cafe products to the live app, run this from the
+repository root:
+
+```powershell
+python scripts\seed_demo.py
+```
+
+The script signs into the live Stockroom site using your account, shows the
+workspaces you can access, and previews the sample data before making changes.
+Choose your intended workspace and type `ADD DEMO DATA` to continue. It adds
+sample categories, suppliers, products, and opening stock through the app; it
+does not delete existing records. Existing demo SKUs are left at their current
+stock levels. Your password is requested securely and is not saved. This is
+staged sample data, not verified stock or real supplier information.
+
 Before manually migrating a local database, stop Stockroom and run:
 
 ```powershell
