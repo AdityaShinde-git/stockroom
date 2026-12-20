@@ -89,7 +89,7 @@ Run the tests from the repository root:
 python -m pytest
 ```
 
-## Add demo inventory
+## Add a large construction demo dataset
 
 To add clearly labeled cafe products to the live app, run this from the
 repository root. In Windows PowerShell:
@@ -132,11 +132,18 @@ revision containing `scripts/seed_demo.py` first.
 
 The script signs into the live Stockroom site using your account, shows the
 workspaces you can access, and previews the sample data before making changes.
-Choose your intended workspace and type `ADD DEMO DATA` to continue. It adds
-sample categories, suppliers, products, and opening stock through the app; it
-does not delete existing records. Existing demo SKUs are left at their current
-stock levels. Your password is requested securely and is not saved. This is
-staged sample data, not verified stock or real supplier information.
+Choose your intended workspace and type `ADD DEMO DATA` to continue. The large
+dataset adds up to 25 categories, 20 suppliers, 250 construction products,
+100 sales orders, and 25 purchase orders. Ten purchase orders are received,
+five are partially received, and ten remain open. Sales orders deduct inventory
+through Stockroom's normal workflow.
+
+All sample records are visibly labeled `Demo` or `DEMO`; no existing records
+are deleted, and demo stock quantities are not reset on reruns. Rerunning the
+same script version avoids duplicate seeded orders. Transactions use the
+current time, not invented historical dates. Your password is requested
+securely and is not saved. This is staged sample data, not verified stock or
+real supplier/customer information.
 
 Before manually migrating a local database, stop Stockroom and run:
 
