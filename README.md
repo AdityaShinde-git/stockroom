@@ -11,10 +11,11 @@ inventory and purchasing app built with FastAPI and THESAGRA.
   <a href="stockroom/static/media/inventory-check.mp4">▶ Watch the inventory story</a>
 </p>
 
-The product page at `/landingpage` follows an item from stock count to
-delivery. Scroll through the story, use the chapter timeline, explore the
-feature tabs, and open the FAQ. It uses real Stockroom screens and locally
-hosted video footage; the scenario and inventory data are staged.
+The [live product page](https://stockroom-production-ac27cb95.up.railway.app/landingpage)
+follows an item from stock count to delivery. Scroll through the story, use the
+chapter timeline, explore the feature tabs, and open the FAQ. It uses real
+Stockroom screens and locally hosted video footage; the scenario and inventory
+data are staged.
 
 ## What it does
 
@@ -37,9 +38,11 @@ python -m pip install -e .
 python -m stockroom
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000) for the app or
-[http://127.0.0.1:8000/landingpage](http://127.0.0.1:8000/landingpage) for the
-product story. Interactive API docs are at `/docs`.
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000) for the local app or
+[http://127.0.0.1:8000/landingpage](http://127.0.0.1:8000/landingpage) for its
+local product story. The hosted story is at
+[stockroom-production-ac27cb95.up.railway.app/landingpage](https://stockroom-production-ac27cb95.up.railway.app/landingpage).
+Interactive API docs are at `/docs`.
 
 On first run, Stockroom creates `stockroom.db` in the current directory. Set
 `THESAGRA_DB_PATH` to use a different local database file.
