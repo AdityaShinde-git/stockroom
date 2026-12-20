@@ -210,7 +210,17 @@ def choose_organization(api, requested_id):
                 print("Enter one of the workspace numbers shown above.")
 
     current = api.request("/api/auth/me")
-    if current["organization_id"] != selected["id"]:
+    current_organization = current.get("organization")
+    current_organization_id = (
+        current_organization.get("id")
+        if isinstance(current_organization, dict)
+        else current.get("organization_id")
+    )
+    if current_organization_id is None:
+        raise RuntimeError(
+            "Stockroom did not return the current workspace ID after login."
+        )
+    if current_organization_id != selected["id"]:
         api.request(
             "/api/auth/switch-organization",
             method="POST",

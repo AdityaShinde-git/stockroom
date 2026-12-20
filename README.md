@@ -92,11 +92,43 @@ python -m pytest
 ## Add demo inventory
 
 To add clearly labeled cafe products to the live app, run this from the
-repository root:
+repository root. In Windows PowerShell:
 
 ```powershell
 python scripts\seed_demo.py
 ```
+
+In a Linux shell:
+
+```sh
+python3 scripts/seed_demo.py
+```
+
+In the Railway shell, first confirm the deployed revision contains the script:
+
+```sh
+ls -l /app/scripts/seed_demo.py
+```
+
+The Railway shell may not put Python on `PATH`. Use the interpreter running the
+app:
+
+```sh
+readlink -f /proc/1/exe
+```
+
+If this prints a Python interpreter path, run:
+
+```sh
+"$(readlink -f /proc/1/exe)" /app/scripts/seed_demo.py
+```
+
+If PID 1 is not Python, find the app process with
+`ps -eo pid,args | grep -E '[u]vicorn|[p]ython'`, then use
+`readlink -f /proc/<PID>/exe` with its PID.
+
+If the `ls` command says the script does not exist, deploy the repository
+revision containing `scripts/seed_demo.py` first.
 
 The script signs into the live Stockroom site using your account, shows the
 workspaces you can access, and previews the sample data before making changes.
